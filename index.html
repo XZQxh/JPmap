@@ -188,9 +188,24 @@
     .stay-details p { margin: 3px 0; }
     .booking-tag { display: inline-block; color: var(--muted); font-size: 12px; }
     .place-actions { display: flex; align-items: center; gap: 2px; }
-    .mini-btn { border: 0; background: transparent; width: 28px; height: 32px; padding: 0; color: var(--muted); border-radius: 6px; }
-    .mini-btn:hover { background: #f0f3ee; color: var(--green); }
-    .mini-btn:disabled { opacity: .25; cursor: default; }
+    .sort-handle { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 6px; padding: 0; background: transparent; color: var(--muted); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .sort-handle:hover { background: var(--green-soft); color: var(--green); }
+    .sort-handle:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+    .sort-handle:disabled { opacity: .25; cursor: default; }
+    .sort-handle svg { width: 18px; height: 24px; pointer-events: none; }
+    .itinerary-stop { position: relative; }
+    .route-between { display: flex; align-items: center; gap: 12px; padding: 6px 0 6px 38px; }
+    .route-between::before { content: ''; height: 24px; border-left: 2px dotted #b8c9bf; }
+    .route-between a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--green); font-size: 14px; text-decoration: none; border-radius: 6px; padding: 6px 8px; }
+    .route-between a:hover { background: var(--green-soft); }
+    .route-between a:focus-visible { outline: 2px solid var(--green); }
+    .itinerary-sorting { user-select: none; -webkit-user-select: none; }
+    .itinerary-sorting .route-between { visibility: hidden; }
+    .sort-placeholder > .place-row { visibility: hidden; }
+    .sort-placeholder::after { content: ''; position: absolute; inset: 4px 0 8px; border: 2px dashed #8eac9b; border-radius: 8px; background: #e7f0eb80; pointer-events: none; }
+    .sort-preview { position: fixed; z-index: 1000; margin: 0; padding: 16px 10px; background: var(--surface); border: 1px solid #9bafa4; border-radius: 8px; box-shadow: 0 12px 32px #19251f30; pointer-events: none; }
+    .sort-preview .sort-handle { cursor: grabbing; color: var(--green); }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
     .place-open { display: block; width: 100%; max-width: 100%; border: 0; background: transparent; padding: 0; text-align: left; min-width: 0; }
     .empty { padding: 16px 0; margin: 0; border: 0; border-radius: 0; color: var(--muted); font-size: 14px; text-align: left; line-height: 1.7; }
     .quick-add { margin: 0 20px 12px; padding: 12px; border: 1px solid var(--green); color: white; background: var(--green); border-radius: 8px; font-weight: 600; font-size: 14px; }
@@ -317,7 +332,6 @@
       .footnote { display: none; }
       .place-main strong { font-size: 14px; }
       .place-main span { font-size: 12px; }
-      .mini-btn { min-width: 30px; height: 36px; }
       .nav-link, .place-nav { font-size: 14px; }
       .toast { max-width: calc(100vw - 24px); width: max-content; border-radius: 12px; }
       .field input, .field select, .field textarea, .work-add input { font-size: 16px; }
@@ -412,6 +426,8 @@
             <p class="pilgrim-attribution">资料：<a href="https://anitabi.cn/" target="_blank" rel="noopener noreferrer">Anitabi 巡礼地图</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a><br>截图与原始资料来源见各点位；距离为直线距离，请遵守现场参观规定。</p>
           </section>
           <div id="dayContent"></div>
+          <p class="sr-only" id="sortInstructions">长按手柄拖动调整顺序；也可聚焦手柄后按上下方向键移动，Home 或 End 移到开头或末尾。拖动时按 Escape 取消。</p>
+          <div class="sr-only" id="sortStatus" role="status" aria-live="polite" aria-atomic="true"></div>
         </div>
         <button class="quick-add" id="quickAddBtn" type="button">＋ 添加地点或备注</button>
         <p class="footnote" id="cloudFootnote">行程保存在本机；登录后可跨设备同步。</p>
@@ -500,6 +516,7 @@
   <script src="place-search.js"></script>
   <script src="place-search-ui.js"></script>
   <script src="app-links.js?v=20261123-wechat-3"></script>
+  <script src="itinerary-sort.js?v=20261126-1"></script>
   <script>
     window.JP_APP_LINKS?.bind(document, window);
     const DAYS = Array.from({ length: 11 }, (_, i) => {
@@ -995,8 +1012,8 @@
       if (origin) url.searchParams.set('origin', point(origin));
       return url.href;
     }
-    function navLink(label, destination, origin = null, className = 'nav-link') {
-      return `<a class="${className} app-link" data-app-link="google" href="${escapeHtml(googleDirections(destination, origin))}" target="_blank" rel="noopener noreferrer">${appIcon('google')}<span>${escapeHtml(label)}</span></a>`;
+    function navLink(label, destination, origin = null, className = 'nav-link', accessibleLabel = '') {
+      return `<a class="${className} app-link" data-app-link="google" ${accessibleLabel ? `aria-label="${escapeHtml(accessibleLabel)}"` : ''} href="${escapeHtml(googleDirections(destination, origin))}" target="_blank" rel="noopener noreferrer">${appIcon('google')}<span>${escapeHtml(label)}</span></a>`;
     }
     function appIcon(app) {
       const file = { google: 'google-maps.png', Airbnb: 'airbnb.ico', '携程': 'ctrip.ico', Agoda: 'agoda.png', Klook: 'klook.png', HopeGoo: 'hopegoo.jpg', Tabelog: 'tabelog.ico', maimai: 'maimai.ico' }[app];
@@ -1150,10 +1167,18 @@
       return `<div class="place-row" style="--place-soft:${cat.soft}">
         <div class="place-icon">${cat.icon}</div>
         <div><button type="button" class="place-open" data-open="${escapeHtml(place.id)}"><span class="place-main"><strong>${escapeHtml(place.name)}</strong><span>${cat.label}${mealLabel(place) ? ' · ' + mealLabel(place) : ''} · ${dateText}${place.workName ? ' · ' + escapeHtml(place.workName) : ''}</span></span></button>${stayDetails(place)}${placeDetailsLink(place)}</div>
-        <div class="place-actions"><button class="mini-btn" type="button" data-move="up" data-id="${escapeHtml(place.id)}" aria-label="向上移动" ${index === 0 ? 'disabled' : ''}>↑</button><button class="mini-btn" type="button" data-move="down" data-id="${escapeHtml(place.id)}" aria-label="向下移动" ${index === total - 1 ? 'disabled' : ''}>↓</button></div>
+        <div class="place-actions"><button class="sort-handle" type="button" data-sort-handle="${escapeHtml(place.id)}" aria-label="调整${escapeHtml(place.name)}的顺序" aria-describedby="sortInstructions" title="长按拖动调整顺序；键盘上下方向键移动" ${total < 2 ? 'disabled' : ''}><svg viewBox="0 0 18 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="6" r="1.5"/><circle cx="12" cy="6" r="1.5"/><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="6" cy="18" r="1.5"/><circle cx="12" cy="18" r="1.5"/></svg></button></div>
       </div>`;
     }
+    function itineraryList(list) {
+      return `<div class="itinerary-list" role="list" aria-label="行程地点">${list.map((place, index) => {
+        const next = list[index + 1];
+        const route = next ? `<div class="route-between">${navLink('Google 地图导航', next, place, 'route-link', `从${place.name}到${next.name}的 Google 地图导航`)}</div>` : '';
+        return `<div class="itinerary-stop" role="listitem" data-place-id="${escapeHtml(place.id)}">${placeRow(place, index, list.length)}${route}</div>`;
+      }).join('')}</div>`;
+    }
     function renderContent() {
+      itinerarySort.cancel();
       const content = document.getElementById('dayContent');
       const flight = selectedDay === 'unscheduled' ? null : getFlight(selectedDay);
       const list = visiblePlaces();
@@ -1161,14 +1186,13 @@
       if (flight) html += flightCard(flight);
       const label = selectedDay === 'unscheduled' ? '已收藏地点' : '当天安排';
       html += `<div class="section-label"><span>${label}</span><span>${list.length} 个地点</span></div>`;
-      html += list.length ? list.map((p, i) => placeRow(p, i, list.length)).join('') : `<div class="empty">${selectedDay === 'unscheduled' ? '暂无收藏。点击地图添加地点。' : '暂无安排。添加地点，或从“未排期”选择。'}</div>`;
+      html += list.length ? itineraryList(list) : `<div class="empty">${selectedDay === 'unscheduled' ? '暂无收藏。点击地图添加地点。' : '暂无安排。添加地点，或从“未排期”选择。'}</div>`;
       if (selectedDay === '2027-02-17') html += `<div class="empty" style="text-align:left"><strong>转场提醒</strong><br>京都退房 → 前往 KIX T2 → MM309 → NRT T1 → 驹込附近住宿。地面交通时间待补。</div>`;
       if (selectedDay === '2027-02-12') html += `<div class="empty" style="text-align:left"><strong>晚间抵达</strong><br>20:55 抵达 KIX T1，之后前往大国町 Airbnb。导航使用完整住宿地址；交通时间待补。</div>`;
       if (selectedDay === '2027-02-22') html += `<div class="empty" style="text-align:left"><strong>返程提醒</strong><br>从驹込附近前往 NRT T2；建议预留机场交通和国际航班值机时间。</div>`;
       content.innerHTML = html;
       content.querySelectorAll('[data-flight]').forEach(btn => btn.addEventListener('click', () => openFlightDetails(btn.dataset.flight)));
       content.querySelectorAll('[data-open]').forEach(btn => btn.addEventListener('click', () => openEditor(places.find(p => p.id === btn.dataset.open))));
-      content.querySelectorAll('[data-move]').forEach(btn => btn.addEventListener('click', () => movePlace(btn.dataset.id, btn.dataset.move)));
     }
     function pinIcon(category, airport = false, label = '查看地点', workColor = null) {
       const cat = airport ? CATS.flight : (CATS[category] || CATS.sight);
@@ -1254,13 +1278,18 @@
       weatherPanel?.render();
       updateMobileSheetSummary();
     }
-    function movePlace(id, direction) {
-      const list = visiblePlaces(); const idx = list.findIndex(p => p.id === id); const next = idx + (direction === 'up' ? -1 : 1);
-      if (idx < 0 || next < 0 || next >= list.length) return;
-      const a = list[idx], b = list[next];
-      const base = places.indexOf(a), other = places.indexOf(b);
-      [places[base], places[other]] = [places[other], places[base]];
-      saveState(); renderAll();
+    function reorderPlaces(ids) {
+      const list = visiblePlaces(), byId = new Map(list.map(place => [place.id, place]));
+      if (ids.length !== list.length || new Set(ids).size !== list.length || ids.some(id => !byId.has(id))) return false;
+      if (ids.every((id, index) => id === list[index].id)) return true;
+      const previous = places;
+      let index = 0;
+      // Refill only visible slots, retaining hidden dates/categories and all place fields.
+      places = places.map(place => byId.has(place.id) ? byId.get(ids[index++]) : place);
+      try { saveState(); }
+      catch (_) { places = previous; renderAll(); showToast('顺序未能保存，请检查浏览器存储空间'); return false; }
+      renderAll();
+      return true;
     }
     const dialog = document.getElementById('placeDialog');
     const form = document.getElementById('placeForm');
@@ -1523,13 +1552,11 @@
       weatherDate.value = DAYS.includes(selectedDay) ? selectedDay : DAYS[0];
       weatherPanel = window.JP_WEATHER_UI.createPanel({
         host: weatherContent, getDay: () => weatherDate.value, getPlaces: () => places,
-        getView: () => weatherView, isActive: () => weatherDialog.open,
-        onSelectDay: date => { weatherDate.value = date; weatherPanel.render(); }
+        getView: () => weatherView, isActive: () => weatherDialog.open
       });
       function selectWeatherView(view, focus = false) {
         weatherView = view;
         const fuji = view === 'fuji';
-        if (fuji && !window.JP_WEATHER.FUJI_DAYS.includes(weatherDate.value)) weatherDate.value = window.JP_WEATHER.FUJI_DAYS[0];
         for (const [tab, selected] of [[dailyTab, !fuji], [fujiTab, fuji]]) {
           tab.setAttribute('aria-selected', String(selected)); tab.tabIndex = selected ? 0 : -1;
         }
@@ -1560,6 +1587,10 @@
       event.preventDefault();
       const message = saveFlightNote(event.target.dataset.flight, event.target.elements.personalNote.value);
       if (message) document.getElementById('flightNoteStatus').textContent = message;
+    });
+    const itinerarySort = window.JP_ITINERARY_SORT.bind(document.getElementById('dayContent'), {
+      onReorder: reorderPlaces,
+      onAnnounce: message => { document.getElementById('sortStatus').textContent = message; }
     });
     setupFormOptions(); renderAll();
     window.JP_CLOUD_SYNC?.mount({

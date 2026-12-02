@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const W = require('../weather.js');
 function setup({ date = '2027-02-18', now = Date.parse('2026-11-22T12:00:00Z'), read = () => ({ status: 'idle' }), active = true, view = 'all' } = {}) {
-  let day = date, loads = [], selections = [], nodes = new Map(), html = '';
+  let day = date, loads = [], nodes = new Map(), html = '';
   const host = { hidden: false, get innerHTML() { return html; }, set innerHTML(value) { html = value; nodes.clear(); },
     querySelector(selector) { if (!nodes.has(selector)) nodes.set(selector, { handlers: {}, addEventListener(event, handler) { this.handlers[event] = handler; } }); return nodes.get(selector); },
     querySelectorAll(selector) { return selector === '[data-fuji-date]' ? W.FUJI_DAYS.map(date => ({ dataset: { fujiDate: date }, addEventListener(event, handler) { nodes.set(date, handler); } })) : []; } };
@@ -12,8 +12,8 @@ function setup({ date = '2027-02-18', now = Date.parse('2026-11-22T12:00:00Z'), 
   vm.runInContext(fs.readFileSync(require('node:path').join(__dirname, '../weather-ui.js'), 'utf8'), context);
   const panel = context.JP_WEATHER_UI.createPanel({ host, getDay: () => day, getPlaces: () => [], now: () => now,
     isActive: () => active, getView: () => view,
-    client: { read, load(location) { loads.push(location); return new Promise(() => {}); } }, onSelectDay(date) { day = date; selections.push(date); panel.render(); } });
-  return { panel, host, loads, nodes, selections, setDay(value) { day = value; }, setActive(value) { active = value; }, setView(value) { view = value; } };
+    client: { read, load(location) { loads.push(location); return new Promise(() => {}); } } });
+  return { panel, host, loads, nodes, setDay(value) { day = value; }, setActive(value) { active = value; }, setView(value) { view = value; } };
 }
 test('future trip shows opening dates and no fabricated weather or network requests', () => {
   const f = setup(); f.panel.render();
@@ -22,14 +22,19 @@ test('future trip shows opening dates and no fabricated weather or network reque
   assert.doesNotMatch(f.host.innerHTML, /参考分<|较佳候选/);
   assert.equal(f.loads.length, 0);
 });
+test('Fuji provides the requested website link with its icon and preserves this query in a new tab', () => {
+  const f = setup({ view: 'fuji' }); f.panel.render();
+  assert.match(f.host.innerHTML, /<a[^>]*href="https:\/\/www\.fuji-san\.info\/ja\/index\.html"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*>[\s\S]*?<img[^>]*src="assets\/fuji-san\.ico"[^>]*>[\s\S]*?查看富士見予報网站<\/span><\/a>/);
+});
 test('Fuji only appears on Tokyo segment, and unscheduled collection hides all weather', () => {
   const f = setup({ date: '2027-02-14' }); f.panel.render();
   assert.doesNotMatch(f.host.innerHTML, /富士見予報/); assert.match(f.host.innerHTML, /京都/);
   f.setDay('unscheduled'); f.panel.render(); assert.equal(f.host.hidden, true);
 });
-test('candidate dates navigate the itinerary and view-point changes use the chosen location', () => {
+test('Fuji candidate dates stay independent of the daily date and retain the selected viewpoint', () => {
   const f = setup(); f.panel.render(); f.nodes.get('2027-02-20')();
-  assert.deepEqual(f.selections, ['2027-02-20']); assert.match(f.host.innerHTML, /2\/20 · 当地天气/);
+  assert.match(f.host.innerHTML, /2\/18 · 当地天气/);
+  assert.match(f.host.innerHTML, /2027-02-05 起可查询/);
   f.nodes.get('[data-fuji-spot]').handlers.change({ target: { value: 'yamanakako' } });
   assert.match(f.host.innerHTML, /value="yamanakako" selected/);
 });

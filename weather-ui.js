@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  function createPanel({ host, getDay, getPlaces, onSelectDay, getView = () => 'all', isActive = () => true, client = root.JP_WEATHER.createClient(), now = Date.now }) {
+  function createPanel({ host, getDay, getPlaces, getView = () => 'all', isActive = () => true, client = root.JP_WEATHER.createClient(), now = Date.now }) {
     const W = root.JP_WEATHER;
     let spot = W.FUJI_SPOTS[0], previousDay, viewDate = W.FUJI_DAYS[0];
     const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -42,6 +42,7 @@
       if (selected) message = `${shortDate(viewDate)} 较好时段 ${selected.start}–${selected.end} · 日本时间`;
       return `<section class="fuji-panel" aria-labelledby="fujiTitle">
         <div class="weather-heading"><div><h3 id="fujiTitle">富士見予報</h3></div><span class="fuji-badge">${selected ? labels[selected.grade] : '等待预报'}</span></div>
+        <a class="fuji-site-link app-link" href="https://www.fuji-san.info/ja/index.html" target="_blank" rel="noopener noreferrer"><img class="app-icon" src="assets/fuji-san.ico" alt="" aria-hidden="true"><span>查看富士見予報网站</span></a>
         <label class="fuji-location">观景方向<select data-fuji-spot aria-label="富士山观景地点">${W.FUJI_SPOTS.map(item => `<option value="${item.id}" ${spot.id === item.id ? 'selected' : ''}>${item.name}</option>`).join('')}</select></label>
         ${selected ? `<div class="fuji-scene"><div class="fuji-scene-caption"><strong>${selected.score}<small> / 100 参考分</small></strong><span>${labels[selected.grade]} · ${escape(spot.name)}方向</span></div></div>` : ''}
         <p class="fuji-recommendation">${recommendation}</p>
@@ -93,7 +94,8 @@
         spot = W.FUJI_SPOTS.find(item => item.id === event.target.value) || W.FUJI_SPOTS[0]; render();
       });
       host.querySelectorAll('[data-fuji-date]').forEach(button => button.addEventListener('click', () => {
-        viewDate = button.dataset.fujiDate; onSelectDay(viewDate);
+        // Fuji candidates belong to this panel; the daily query date stays with its selector.
+        viewDate = button.dataset.fujiDate; render();
       }));
     }
     return { render };

@@ -30,6 +30,8 @@
 .weather-refresh:disabled { opacity: .6; cursor: default; }
 .fuji-panel { background: transparent; border-color: #d9e3ec; }
 .fuji-badge { padding: 4px 8px; border-radius: 4px; background: #fff; color: #425e74; font-size: 14px; white-space: nowrap; }
+.fuji-site-link { margin-top: 10px; min-height: 40px; padding: 7px 10px; border: 1px solid #c5d9da; border-radius: 8px; color: #356b72; font-size: 14px; text-decoration: none; }
+.fuji-site-link:hover { background: #edf1ed; }
 .fuji-location { display: flex; align-items: center; gap: 10px; margin: 12px 0; color: #52687b; }
 .fuji-location select { min-width: 0; flex: 1; min-height: 38px; padding: 6px 9px; border: 1px solid #cddce7; border-radius: 8px; color: #344e64; background: white; font-size: 16px; }
 .fuji-scene { position: relative; border-radius: 12px; overflow: hidden; background: #f3f5f4; }

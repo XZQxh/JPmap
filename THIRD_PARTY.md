@@ -1,5 +1,7 @@
 # 地图来源
 
+- 富士見予報外站入口指向 https://www.fuji-san.info/ja/index.html ，图标为该站公开声明的 https://www.fuji-san.info/src_img/favicon.ico ，保存在 `assets/fuji-san.ico`。图标及网站标识归原权利人所有，仅用于标识外部链接；不代表本项目的天气估算来自该站。
+
 账号与同步使用 Supabase 官方 `@supabase/supabase-js` 2.119.2（MIT），浏览器分发文件保存在 `assets/vendor/supabase.js`，许可证为同目录 `supabase-LICENSE`。来源：https://github.com/supabase/supabase-js 。运行 `npm ci` 后可通过 `npm run vendor:supabase` 更新本地分发文件，版本记录在 `assets/vendor/supabase-version.json`。
 
 页面氛围素材 `assets/japan-atmosphere.webp`（樱花、富士山、青海波）与 `assets/pilgrimage-characters.webp`（《孤独摇滚！》后藤一里、《吹响吧！上低音号》黄前久美子）由本次 imagegen 生成，非官方立绘或动画截图。角色及作品相关权利归各自权利人；图片仅作个人旅行页面的低透明度背景装饰。
