@@ -1,5 +1,7 @@
 # 地图来源
 
+界面线性图标选自 [Lucide](https://lucide.dev/)，固定使用 `lucide-static@1.84.0` 的 12 个 SVG，按需内嵌于 `index.html`，不加载整个图标库。图标遵循其 ISC 及所附许可，完整原文保存在 `assets/vendor/lucide-LICENSE`。现有 maimai、餐饮、应用平台图标保留。
+
 - 富士見予報外站入口指向 https://www.fuji-san.info/ja/index.html ，图标为该站公开声明的 https://www.fuji-san.info/src_img/favicon.ico ，保存在 `assets/fuji-san.ico`。图标及网站标识归原权利人所有，仅用于标识外部链接；不代表本项目的天气估算来自该站。
 
 账号与同步使用 Supabase 官方 `@supabase/supabase-js` 2.119.2（MIT），浏览器分发文件保存在 `assets/vendor/supabase.js`，许可证为同目录 `supabase-LICENSE`。来源：https://github.com/supabase/supabase-js 。运行 `npm ci` 后可通过 `npm run vendor:supabase` 更新本地分发文件，版本记录在 `assets/vendor/supabase-version.json`。

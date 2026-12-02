@@ -51,7 +51,16 @@
     #map { position: absolute; inset: 0; background: #e6ece7; }
     .map-top { position: absolute; z-index: 500; left: 18px; right: 18px; top: 16px; display: flex; justify-content: space-between; gap: 10px; pointer-events: none; }
     .map-label, .map-action { pointer-events: auto; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 2px 6px #18251d0d; }
-    .map-label { border-radius: 8px; padding: 10px 13px; }
+    .map-date-picker { position: relative; min-width: 0; pointer-events: auto; }
+    .map-label { position: relative; width: 100%; border-radius: 8px; padding: 10px 13px; text-align: left; color: var(--ink); cursor: default; }
+    .map-label .map-date-chevron { display: none; position: absolute; right: 14px; top: calc(50% + 1px); width: 14px; height: 14px; }
+    .map-date-options { position: absolute; z-index: 1; top: calc(100% + 8px); left: 0; width: min(300px, calc(100vw - 24px)); max-height: min(440px, calc(100dvh - 130px)); overflow-y: auto; overscroll-behavior: contain; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); box-shadow: var(--shadow); }
+    .map-date-option { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 9px 10px; border: 0; border-radius: 4px; background: transparent; color: var(--ink); text-align: left; font-size: 14px; }
+    .map-date-option span { flex: 0 0 88px; }
+    .map-date-option strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
+    .map-date-option[aria-current="date"], .map-date-option:hover { color: var(--green); background: var(--green-soft); }
+    .map-date-option:focus-visible { outline-offset: -2px; }
+    .map-date-open .map-top { z-index: 700; }
     .map-label small { display: block; color: var(--muted); font-size: 12px; margin-bottom: 3px; }
     .map-label strong { font-size: 14px; }
     .map-action { border-radius: 8px; padding: 0 14px; color: var(--green); font-weight: 650; }
@@ -70,6 +79,21 @@
     .nav-note { margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
     .place-nav { display: block; margin-top: 5px; width: fit-content; font-size: 12px; color: var(--green); text-decoration: none; padding: 3px 0; }
     .app-link { display: inline-flex; align-items: center; gap: 7px; vertical-align: middle; }
+    .icon-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+    .ui-icon { display: inline-block; width: 18px; height: 18px; flex: 0 0 auto; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+    .tool-button, .map-action, .quick-add { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .search-origins .tool-button { justify-content: flex-start; }
+    .filter-chip .ui-icon { width: 16px; height: 16px; }
+    .filter-food-icon { display: inline-block; width: 16px; height: 16px; flex: 0 0 16px; background: currentColor; -webkit-mask: url('assets/dining.svg') center / contain no-repeat; mask: url('assets/dining.svg') center / contain no-repeat; }
+    .filter-chip .app-icon, .filter-chip .maimai-icon { width: 16px; height: 16px; flex-basis: 16px; }
+    .place-icon .ui-icon { width: 20px; height: 20px; }
+    .place-icon .app-icon, .place-icon .maimai-icon { width: 20px; height: 20px; }
+    .legend-symbol { display: inline-flex; align-items: center; color: var(--legend-color); }
+    .legend-symbol .ui-icon { width: 14px; height: 14px; }
+    .legend-symbol .app-icon, .legend-symbol .maimai-icon { width: 14px; height: 14px; flex-basis: 14px; }
+    .marker span { display: grid; place-items: center; }
+    .marker .app-icon { filter: brightness(0) invert(1); }
+    .query-location-dot .ui-icon { width: 12px; height: 12px; }
     .app-icon { width: 19px; height: 19px; flex: 0 0 19px; object-fit: contain; }
     .maimai-icon { width: 20px; height: 20px; flex: 0 0 20px; object-fit: contain; vertical-align: middle; }
     .search-groups { display: flex; gap: 10px; }
@@ -178,9 +202,9 @@
     .flight-dialog .nav-note { font-size: 14px; line-height: 1.6; }
     .section-label { display: flex; align-items: center; justify-content: space-between; margin: 18px 0 4px; color: var(--muted); font-size: 12px; font-weight: 600; }
     .section-label span:last-child { font-weight: 450; }
-    .place-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: start; gap: 10px; border: 0; border-bottom: 1px solid var(--line); background: transparent; border-radius: 0; padding: 16px 0; margin: 0; }
+    .place-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: start; gap: 10px; border: 1px solid #dce5df; background: #f2f6f3f5; border-radius: 10px; padding: 14px 10px; margin: 0; }
     .place-row > div:nth-child(2) { min-width: 0; }
-    .place-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 0; background: transparent; color: var(--muted); font-size: 16px; }
+    .place-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; background: var(--place-soft); color: var(--place-color, var(--green)); font-size: 16px; }
     .place-main { min-width: 0; }
     .place-main strong { display: block; overflow-wrap: anywhere; font-size: 16px; line-height: 1.5; font-weight: 650; }
     .place-main span { display: block; color: var(--muted); font-size: 12px; line-height: 1.5; margin-top: 4px; }
@@ -194,9 +218,9 @@
     .sort-handle:disabled { opacity: .25; cursor: default; }
     .sort-handle svg { width: 18px; height: 24px; pointer-events: none; }
     .itinerary-stop { position: relative; }
-    .route-between { display: flex; align-items: center; gap: 12px; padding: 6px 0 6px 38px; }
-    .route-between::before { content: ''; height: 24px; border-left: 2px dotted #b8c9bf; }
-    .route-between a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--green); font-size: 14px; text-decoration: none; border-radius: 6px; padding: 6px 8px; }
+    .route-between { display: flex; align-items: center; padding: 4px 0 4px 12px; }
+    .route-between a { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--green); font-size: 14px; text-decoration: none; border-radius: 6px; padding: 6px 4px; }
+    .route-direction { flex: 0 0 20px; width: 20px; height: 22px; background: currentColor; clip-path: polygon(8% 8%, 50% 26%, 92% 8%, 50% 96%); }
     .route-between a:hover { background: var(--green-soft); }
     .route-between a:focus-visible { outline: 2px solid var(--green); }
     .itinerary-sorting { user-select: none; -webkit-user-select: none; }
@@ -219,7 +243,7 @@
     dialog::backdrop { background: #19251f66; }
     .dialog-head { display: flex; align-items: center; justify-content: space-between; padding: 20px 20px 14px; }
     .dialog-head h2 { margin: 0; font-size: 16px; }
-    .close-btn { border: 0; border-radius: 6px; background: #f0f3f1; width: 36px; height: 36px; color: var(--muted); font-size: 22px; }
+    .close-btn { display: inline-grid; place-items: center; border: 0; border-radius: 6px; background: #f0f3f1; width: 36px; height: 36px; color: var(--muted); font-size: 22px; }
     .dialog-body { padding: 8px 20px 20px; }
     #placeDialog { width: min(600px, calc(100% - 28px)); }
     .place-search-controls { display: flex; gap: 8px; }
@@ -263,6 +287,7 @@
     .mobile-only, .sheet-toggle, .sheet-date-picker { display: none; }
     .side-details { display: contents; }
     .map-top-actions { display: flex; gap: 6px; pointer-events: auto; }
+    #mapFullscreenBtn { min-height: 40px; font-size: 14px; white-space: nowrap; }
     @media (max-width: 850px) {
       body::before { background-image: url('assets/japan-atmosphere.webp'), url('assets/japan-atmosphere.webp'); background-size: 700px auto; background-position: left -20px, right -20px; opacity: .40; }
       .side-card::before { right: -8px; bottom: 40px; width: 240px; height: 340px; opacity: .18; }
@@ -283,8 +308,8 @@
       .explore-tools { position: relative; flex: 0 0 auto; flex-wrap: wrap; gap: 6px; margin: 0; min-width: 0; }
       .mobile-only { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
       .tool-button { min-height: 40px; padding: 7px 10px; border-radius: 8px; font-size: 14px; }
-      #liveLocationBtn { flex: 0 0 40px; width: 40px; padding: 0; font-size: 0; }
-      #liveLocationBtn::before { content: '◎'; font-size: 22px; line-height: 1; }
+      #liveLocationBtn { flex: 0 0 40px; width: 40px; padding: 0; }
+      #liveLocationBtn .location-label { display: none; }
       .position-status { min-width: 0; flex: 1 0 100%; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .search-groups { gap: 6px; }
       .search-menu:last-child .search-origins { left: auto; right: 0; }
@@ -292,11 +317,14 @@
       .layout { position: relative; display: block; flex: 1 1 0; min-height: 0; height: auto; }
       .map-card { position: absolute; inset: 0 0 58px; min-height: 0; border-radius: 12px; }
       .map-top { top: 9px; left: 9px; right: 9px; align-items: flex-start; gap: 6px; }
-      .map-label { padding: 7px 9px; border-radius: 8px; max-width: calc(100% - 140px); }
+      .map-date-picker { max-width: calc(100% - 190px); }
+      .map-label { padding: 7px 9px; border-radius: 8px; }
       .map-label small { font-size: 12px; margin-bottom: 2px; }
       .map-label strong { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .map-action { min-height: 40px; padding: 7px 10px; border-radius: 8px; font-size: 12px; }
       #mobileMapOptionsBtn { width: 40px; padding: 0; font-size: 22px; }
+      #mapFullscreenBtn { width: 40px; padding: 0; }
+      #mapFullscreenLabel { display: none; }
       .map-options { display: none; top: 62px; left: auto; right: 9px; padding: 8px; gap: 6px; }
       .map-settings-open .map-options { display: flex; }
       .map-options select { font-size: 14px; max-width: 120px; min-height: 32px; }
@@ -343,12 +371,42 @@
     }
     @media (prefers-reduced-motion: reduce) { .side-card { transition: none; } }
 
+    body.map-fullscreen { overflow: hidden; }
+    .map-fullscreen .app { min-height: 0; padding: 0; }
+    .map-fullscreen .topbar, .map-fullscreen .datebar, .map-fullscreen .explore-tools,
+    .map-fullscreen .side-card, .map-fullscreen .footnote { display: none; }
+    .map-fullscreen .map-card { position: fixed; z-index: 1200; inset: 0; min-height: 0; border: 0; border-radius: 0; }
+    .map-fullscreen .map-label { padding-right: 28px; cursor: pointer; }
+    .map-fullscreen .map-date-chevron { display: block; }
+    .map-fullscreen .map-label small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .map-fullscreen .map-top { top: max(16px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); }
+    .map-fullscreen .map-legend { bottom: calc(36px + env(safe-area-inset-bottom)); left: max(12px, env(safe-area-inset-left)); }
+    .map-fullscreen .map-options { top: calc(max(16px, env(safe-area-inset-top)) + 65px); }
+    .map-fullscreen .maplibregl-ctrl-bottom-left, .map-fullscreen .maplibregl-ctrl-bottom-right { bottom: env(safe-area-inset-bottom); }
+
     button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
     .tool-button:hover, .filter-chip:hover, .date-chip:not(.active):hover { background: var(--green-soft); color: var(--green); }
   </style>
   <link rel="stylesheet" href="weather.css">
 </head>
 <body>
+  <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><defs>
+      <symbol id="icon-bed-double" viewBox="0 0 24 24"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8" /><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4" /><path d="M12 4v6" /><path d="M2 18h20" /></symbol>
+      <symbol id="icon-clapperboard" viewBox="0 0 24 24"><path d="m12.296 3.464 3.02 3.956" /><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z" /><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="m6.18 5.276 3.1 3.899" /></symbol>
+      <symbol id="icon-cloud-sun" viewBox="0 0 24 24"><path d="M12 2v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="M20 12h2" /><path d="m19.07 4.93-1.41 1.41" /><path d="M15.947 12.65a4 4 0 0 0-5.925-4.128" /><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z" /></symbol>
+      <symbol id="icon-crosshair" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><line x1="22" x2="18" y1="12" y2="12" /><line x1="6" x2="2" y1="12" y2="12" /><line x1="12" x2="12" y1="6" y2="2" /><line x1="12" x2="12" y1="22" y2="18" /></symbol>
+      <symbol id="icon-locate-fixed" viewBox="0 0 24 24"><line x1="2" x2="5" y1="12" y2="12" /><line x1="19" x2="22" y1="12" y2="12" /><line x1="12" x2="12" y1="2" y2="5" /><line x1="12" x2="12" y1="19" y2="22" /><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="3" /></symbol>
+      <symbol id="icon-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" /><circle cx="12" cy="10" r="3" /></symbol>
+      <symbol id="icon-mountain-snow" viewBox="0 0 24 24"><path d="m8 3 4 8 5-5 5 15H2L8 3z" /><path d="M4.14 15.08c2.62-1.57 5.24-1.43 7.86.42 2.74 1.94 5.49 2 8.23.19" /></symbol>
+      <symbol id="icon-plane" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" /></symbol>
+      <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></symbol>
+      <symbol id="icon-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3m-8 0H5a2 2 0 0 1-2-2v-3" /></symbol>
+      <symbol id="icon-minimize" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" /></symbol>
+      <symbol id="icon-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+      <symbol id="icon-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></symbol>
+      <symbol id="icon-shopping-bag" viewBox="0 0 24 24"><path d="M16 10a4 4 0 0 1-8 0" /><path d="M3.103 6.034h17.794" /><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z" /></symbol>
+      <symbol id="icon-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+  </defs></svg>
   <main class="app">
     <header class="topbar">
       <div class="brand">
@@ -359,21 +417,21 @@
 
     <nav class="datebar" id="datebar" aria-label="选择行程日期"></nav>
     <div class="explore-tools">
-      <button class="tool-button" type="button" id="liveLocationBtn" aria-pressed="false" aria-label="显示我的位置" title="显示我的位置">◎ 显示我的位置</button>
-      <button class="tool-button weather-query-button" type="button" id="weatherBtn" aria-haspopup="dialog" aria-controls="weatherDialog">天气预报</button>
+      <button class="tool-button" type="button" id="liveLocationBtn" aria-pressed="false" aria-label="显示我的位置" title="显示我的位置"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-locate-fixed"></use></svg><span class="location-label">显示我的位置</span></button>
+      <button class="tool-button weather-query-button" type="button" id="weatherBtn" aria-haspopup="dialog" aria-controls="weatherDialog"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-cloud-sun"></use></svg>天气预报</button>
       <div class="search-groups" id="searchGroups">
         <details class="search-menu" id="maiMenu" name="nearby-search">
           <summary class="tool-button"><img class="maimai-icon" src="assets/maimai.ico" alt="" aria-hidden="true"><span id="maiBtnLabel">mai一下</span></summary>
           <div class="search-origins" role="group" aria-label="机厅查询起点">
-            <button class="tool-button" type="button" id="maiBtn" title="使用当前位置查找 maimai DX 机厅">当前位置</button>
-            <button class="tool-button" type="button" id="maiMapBtn">地图中心</button>
+            <button class="tool-button" type="button" id="maiBtn" title="使用当前位置查找 maimai DX 机厅"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-locate-fixed"></use></svg>当前位置</button>
+            <button class="tool-button" type="button" id="maiMapBtn"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-crosshair"></use></svg>地图中心</button>
           </div>
         </details>
         <details class="search-menu" id="pilgrimMenu" name="nearby-search">
-          <summary class="tool-button"><span id="pilgrimBtnLabel">找找圣地</span></summary>
+          <summary class="tool-button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-clapperboard"></use></svg><span id="pilgrimBtnLabel">找找圣地</span></summary>
           <div class="search-origins" role="group" aria-label="圣地查询起点">
-            <button class="tool-button" type="button" id="pilgrimBtn">当前位置</button>
-            <button class="tool-button" type="button" id="pilgrimMapBtn">地图中心</button>
+            <button class="tool-button" type="button" id="pilgrimBtn"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-locate-fixed"></use></svg>当前位置</button>
+            <button class="tool-button" type="button" id="pilgrimMapBtn"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-crosshair"></use></svg>地图中心</button>
           </div>
         </details>
       </div>
@@ -385,8 +443,15 @@
       <div class="map-card">
         <div id="map" aria-label="旅行地图"></div>
         <div class="map-top">
-          <div class="map-label"><small id="map-kicker">行程地图</small><strong id="map-heading">大阪 · 难波</strong></div>
-          <div class="map-top-actions"><button class="map-action mobile-only" id="mobileMapOptionsBtn" type="button" aria-label="地图设置" aria-expanded="false" aria-controls="mapOptions">⚙</button><button class="map-action" id="mapAddBtn" type="button" aria-label="在地图上添加地点">＋ 添加</button></div>
+          <div class="map-date-picker">
+            <button class="map-label" id="mapDateBtn" type="button" aria-expanded="false" aria-controls="mapDateOptions" title="切换行程日期" disabled><small id="map-kicker">行程地图</small><strong id="map-heading">大阪 · 难波</strong><svg class="ui-icon map-date-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-chevron-down"></use></svg></button>
+            <div class="map-date-options" id="mapDateOptions" role="group" aria-label="选择地图行程日期" hidden></div>
+          </div>
+          <div class="map-top-actions">
+            <button class="map-action mobile-only" id="mobileMapOptionsBtn" type="button" aria-label="地图设置" aria-expanded="false" aria-controls="mapOptions"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-settings"></use></svg></button>
+            <button class="map-action" id="mapFullscreenBtn" type="button" aria-label="全屏地图" title="全屏地图" aria-pressed="false" aria-controls="map"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-maximize"></use></svg><span id="mapFullscreenLabel">全屏</span></button>
+            <button class="map-action" id="mapAddBtn" type="button" aria-label="在地图上添加地点"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-map-pin"></use></svg>添加</button>
+          </div>
         </div>
         <div class="map-legend" id="mapLegend"></div>
         <div class="map-notice" id="mapNotice" role="status" hidden><span id="mapNoticeText"></span><button type="button" id="retryTiles">重试</button></div>
@@ -404,14 +469,14 @@
         <div class="filter-row" id="filters" aria-label="地点类别筛选"></div>
         <div class="content-scroll">
           <section class="mai-panel" id="maiPanel" hidden aria-label="附近 maimai DX 机厅">
-            <div class="mai-heading"><h3><img class="maimai-icon" src="assets/maimai.ico" alt="" aria-hidden="true">附近 maimai DX 机厅</h3><button class="close-btn" type="button" id="closeMaiBtn" aria-label="收起附近机厅">×</button></div>
+            <div class="mai-heading"><h3><img class="maimai-icon" src="assets/maimai.ico" alt="" aria-hidden="true">附近 maimai DX 机厅</h3><button class="close-btn" type="button" id="closeMaiBtn" aria-label="收起附近机厅"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg></button></div>
             <p class="mai-status" id="maiStatus" role="status"></p>
             <p class="nav-note">nearcade 5 km 档，可能包含更远但交通便捷的机厅。</p>
             <a class="place-nav" id="nearSourceLink" href="https://nearca.de/" target="_blank" rel="noopener noreferrer">在 nearcade 查看</a>
             <div id="maiResults"></div>
           </section>
           <section class="mai-panel pilgrim-panel" id="pilgrimPanel" hidden aria-label="附近巡礼圣地">
-            <div class="mai-heading"><h3>附近巡礼圣地</h3><button class="close-btn" type="button" id="closePilgrimBtn" aria-label="收起附近圣地">×</button></div>
+            <div class="mai-heading"><h3><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-clapperboard"></use></svg>附近巡礼圣地</h3><button class="close-btn" type="button" id="closePilgrimBtn" aria-label="收起附近圣地"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg></button></div>
             <p class="mai-status" id="pilgrimStatus" role="status"></p>
             <p class="nav-note">搜索勾选作品的 2 km 范围，距离按直线计算。续作、剧场版需单独添加。</p>
             <details class="work-settings"><summary>管理关注作品 <span id="workCount"></span></summary>
@@ -429,7 +494,7 @@
           <p class="sr-only" id="sortInstructions">长按手柄拖动调整顺序；也可聚焦手柄后按上下方向键移动，Home 或 End 移到开头或末尾。拖动时按 Escape 取消。</p>
           <div class="sr-only" id="sortStatus" role="status" aria-live="polite" aria-atomic="true"></div>
         </div>
-        <button class="quick-add" id="quickAddBtn" type="button">＋ 添加地点或备注</button>
+        <button class="quick-add" id="quickAddBtn" type="button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-plus"></use></svg>添加地点或备注</button>
         <p class="footnote" id="cloudFootnote">行程保存在本机；登录后可跨设备同步。</p>
         </div>
       </aside>
@@ -442,7 +507,7 @@
   </dialog>
 
   <dialog id="weatherDialog" class="weather-dialog" aria-labelledby="weatherDialogTitle">
-    <div class="dialog-head"><h2 id="weatherDialogTitle">天气查询</h2><button class="close-btn" type="button" id="closeWeatherBtn" aria-label="关闭天气查询">×</button></div>
+    <div class="dialog-head"><h2 id="weatherDialogTitle">天气查询</h2><button class="close-btn" type="button" id="closeWeatherBtn" aria-label="关闭天气查询"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg></button></div>
     <div class="weather-query-controls">
       <div class="weather-tabs" role="tablist" aria-label="预报类型">
         <button type="button" id="dailyWeatherTab" role="tab" aria-selected="true" aria-controls="weatherContent">每日预报</button>
@@ -455,7 +520,7 @@
 
   <dialog id="placeDialog">
     <form id="placeForm">
-      <div class="dialog-head"><h2 id="dialogTitle">添加地点</h2><button class="close-btn" type="button" id="closeDialog" aria-label="关闭">×</button></div>
+      <div class="dialog-head"><h2 id="dialogTitle">添加地点</h2><button class="close-btn" type="button" id="closeDialog" aria-label="关闭"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg></button></div>
       <div class="dialog-body">
         <div class="coord-caption" id="coordCaption">在地图上选一个位置</div>
         <div class="field">
@@ -490,7 +555,7 @@
 
   <link rel="stylesheet" href="cloud-sync.css">
   <dialog id="cloudDialog" class="cloud-dialog" aria-labelledby="cloudTitle">
-    <div class="cloud-heading"><h2 id="cloudTitle">行程同步</h2><button type="button" class="close-btn" id="closeCloudBtn" aria-label="关闭同步">×</button></div>
+    <div class="cloud-heading"><h2 id="cloudTitle">行程同步</h2><button type="button" class="close-btn" id="closeCloudBtn" aria-label="关闭同步"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg></button></div>
     <p class="cloud-status" id="cloudStatus" role="status">未登录 · 仅保存在本机</p>
     <form id="cloudLoginForm">
       <label>邮箱<input name="account" type="email" autocomplete="username" required maxlength="254"></label>
@@ -524,13 +589,13 @@
       return d.toISOString().slice(0, 10);
     });
     const CATS = {
-      stay: { label: '住宿', icon: '⌂', color: '#557565', soft: '#e8f0eb' },
+      stay: { label: '住宿', icon: '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-bed-double"></use></svg>', color: '#557565', soft: '#e8f0eb' },
       food: { label: '餐饮', icon: '<img class="app-icon" src="assets/dining.svg" alt="" aria-hidden="true">', color: '#b56632', soft: '#fff0e5' },
-      sight: { label: '景点', icon: '✿', color: '#d17b5e', soft: '#fbede7' },
-      anime: { label: '圣地巡礼', icon: '✦', color: '#7e69a5', soft: '#f0ecf7' },
-      shop: { label: '购物', icon: '◇', color: '#c38a39', soft: '#f7f0df' },
+      sight: { label: '景点', icon: '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-mountain-snow"></use></svg>', color: '#d17b5e', soft: '#fbede7' },
+      anime: { label: '圣地巡礼', icon: '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-clapperboard"></use></svg>', color: '#7e69a5', soft: '#f0ecf7' },
+      shop: { label: '购物', icon: '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-shopping-bag"></use></svg>', color: '#c38a39', soft: '#f7f0df' },
       maimai: { label: 'maimai DX', icon: '<img class="maimai-icon" src="assets/maimai.ico" alt="" aria-hidden="true">', color: '#3e8ea0', soft: '#e5f2f3' },
-      flight: { label: '机场', icon: '✈', color: '#596b7b', soft: '#e9edf1' }
+      flight: { label: '机场', icon: '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-plane"></use></svg>', color: '#596b7b', soft: '#e9edf1' }
     };
     const DAY_INFO = {
       '2027-02-12': ['大阪 · 抵达日', 'HO1337 · 20:55 抵达关西'],
@@ -721,7 +786,7 @@
       const button = document.getElementById('liveLocationBtn');
       const active = locationTracker?.isActive() || false;
       button.setAttribute('aria-pressed', String(active));
-      button.textContent = active ? '◎ 关闭位置显示' : '◎ 显示我的位置';
+      button.querySelector('.location-label').textContent = active ? '关闭位置显示' : '显示我的位置';
       button.setAttribute('aria-label', active ? '关闭位置显示' : '显示我的位置');
       button.title = active ? '关闭位置显示' : '显示我的位置';
       const status = document.getElementById('positionStatus');
@@ -778,7 +843,7 @@
       clearArcadeMarkers();
       if (!map || !maiView.active || !maiView.origin) return;
       const origin = maiView.origin;
-      const dot = document.createElement('div'); dot.className = 'query-location-dot'; dot.textContent = '◎'; dot.title = '本次机厅查询起点';
+      const dot = document.createElement('div'); dot.className = 'query-location-dot'; dot.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-crosshair"></use></svg>'; dot.title = '本次机厅查询起点';
       queryLocationMarker = new maplibregl.Marker({ element: dot }).setLngLat([origin.lng, origin.lat]).addTo(map);
       const bounds = [[origin.lat, origin.lng]];
       maiView.rows.forEach(shop => {
@@ -849,11 +914,13 @@
     }
     document.getElementById('maiBtn').addEventListener('click', () => searchMai());
     document.getElementById('maiMapBtn').addEventListener('click', () => searchMai(true));
-    document.getElementById('closeMaiBtn').addEventListener('click', () => {
+    function closeMai(redraw = true) {
       maiJob++; maiController?.abort(); maiController = null;
       maiView.active = false; maiView.origin = null; maiView.rows = [];
-      document.getElementById('maiPanel').hidden = true; setMaiBusy(false); clearArcadeMarkers(); renderMap();
-    });
+      document.getElementById('maiPanel').hidden = true; setMaiBusy(false); clearArcadeMarkers();
+      if (redraw) renderMap();
+    }
+    document.getElementById('closeMaiBtn').addEventListener('click', () => closeMai());
     window.addEventListener('pagehide', () => { locationTracker?.stop(); maiController?.abort(); pilgrimController?.abort(); });
 
     function clearPilgrimMarkers() {
@@ -912,7 +979,7 @@
       clearPilgrimMarkers();
       if (!map || !pilgrimView.active || !pilgrimView.origin) return;
       const origin = pilgrimView.origin;
-      const dot = document.createElement('div'); dot.className = 'query-location-dot'; dot.textContent = '✦'; dot.title = '本次圣地查询中心 · 直线 2 km';
+      const dot = document.createElement('div'); dot.className = 'query-location-dot'; dot.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-crosshair"></use></svg>'; dot.title = '本次圣地查询中心 · 直线 2 km';
       pilgrimOriginMarker = new maplibregl.Marker({ element: dot }).setLngLat([origin.lng, origin.lat]).addTo(map);
       const bounds = [[origin.lat, origin.lng]];
       filteredPilgrims().forEach(row => {
@@ -1012,8 +1079,8 @@
       if (origin) url.searchParams.set('origin', point(origin));
       return url.href;
     }
-    function navLink(label, destination, origin = null, className = 'nav-link', accessibleLabel = '') {
-      return `<a class="${className} app-link" data-app-link="google" ${accessibleLabel ? `aria-label="${escapeHtml(accessibleLabel)}"` : ''} href="${escapeHtml(googleDirections(destination, origin))}" target="_blank" rel="noopener noreferrer">${appIcon('google')}<span>${escapeHtml(label)}</span></a>`;
+    function navLink(label, destination, origin = null, className = 'nav-link', accessibleLabel = '', icon = appIcon('google')) {
+      return `<a class="${className} app-link" data-app-link="google" ${accessibleLabel ? `aria-label="${escapeHtml(accessibleLabel)}"` : ''} href="${escapeHtml(googleDirections(destination, origin))}" target="_blank" rel="noopener noreferrer">${icon}<span>${escapeHtml(label)}</span></a>`;
     }
     function appIcon(app) {
       const file = { google: 'google-maps.png', Airbnb: 'airbnb.ico', '携程': 'ctrip.ico', Agoda: 'agoda.png', Klook: 'klook.png', HopeGoo: 'hopegoo.jpg', Tabelog: 'tabelog.ico', maimai: 'maimai.ico' }[app];
@@ -1099,11 +1166,16 @@
       bar.querySelectorAll('[data-day]').forEach(btn => btn.addEventListener('click', () => {
         selectedDay = btn.dataset.day; activeFilter = 'all'; renderAll(); map?.resize();
       }));
+      document.getElementById('mapDateOptions').innerHTML = [...DAYS, 'unscheduled'].map(day => {
+        const label = day === 'unscheduled' ? '未排期' : dateLabel(day, true);
+        const location = day === 'unscheduled' ? '自由收集' : (DAY_INFO[day]?.[0] || '旅行行程');
+        return `<button type="button" class="map-date-option" data-map-day="${day}"${day === selectedDay ? ' aria-current="date"' : ''}><span>${label}</span><strong>${escapeHtml(location)}</strong></button>`;
+      }).join('');
     }
     function renderFilters() {
       const items = [['all', '全部'], ...Object.entries(CATS).filter(([key]) => key !== 'flight').map(([key, c]) => [key, c.label])];
       const node = document.getElementById('filters');
-      node.innerHTML = items.map(([key, label]) => `<button type="button" class="filter-chip ${activeFilter === key ? 'active' : ''}" data-filter="${key}">${['maimai', 'food'].includes(key) ? CATS[key].icon : ''}${label}</button>`).join('');
+      node.innerHTML = items.map(([key, label]) => `<button type="button" class="filter-chip ${activeFilter === key ? 'active' : ''}" data-filter="${key}">${key === 'all' ? '' : key === 'food' ? '<span class="filter-food-icon" aria-hidden="true"></span>' : CATS[key].icon}${label}</button>`).join('');
       node.querySelectorAll('[data-filter]').forEach(btn => btn.addEventListener('click', () => { activeFilter = btn.dataset.filter; renderAll(); }));
     }
     function dayTitle() {
@@ -1116,7 +1188,7 @@
     }
     function flightCard(flight) {
       return `<button type="button" class="flight-card" data-flight="${escapeHtml(flight.id)}" aria-haspopup="dialog" aria-controls="flightDialog" aria-label="${escapeHtml(flight.code)} ${escapeHtml(flight.airline)}，${escapeHtml(flight.fromTime)} ${escapeHtml(flight.fromTerminal)} 至 ${escapeHtml(flight.toTime)} ${escapeHtml(flight.toTerminal)}，已订，查看详情">
-        <span class="flight-top"><span class="flight-label"><strong>${escapeHtml(flight.code)}</strong><span class="flight-airline">${escapeHtml(flight.airline)}</span></span><span class="flight-status confirmed">✓ 已订</span></span>
+        <span class="flight-top"><span class="flight-label"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-plane"></use></svg><strong>${escapeHtml(flight.code)}</strong><span class="flight-airline">${escapeHtml(flight.airline)}</span></span><span class="flight-status confirmed">✓ 已订</span></span>
         <span class="flight-compact-route"><span><strong>${escapeHtml(flight.fromTime)}</strong> ${escapeHtml(flight.from)} ${escapeHtml(flight.fromTerminal)}</span><span class="route-arrow" aria-hidden="true">→</span><span><strong>${escapeHtml(flight.toTime)}</strong> ${escapeHtml(flight.to)} ${escapeHtml(flight.toTerminal)}</span></span>
       </button>`;
     }
@@ -1164,8 +1236,8 @@
     function placeRow(place, index, total) {
       const cat = CATS[place.category] || CATS.sight;
       const dateText = !place.date ? '未排期' : (place.endDate && place.endDate !== place.date ? `${dateLabel(place.date)}–${dateLabel(place.endDate)}` : dateLabel(place.date));
-      return `<div class="place-row" style="--place-soft:${cat.soft}">
-        <div class="place-icon">${cat.icon}</div>
+      return `<div class="place-row" style="--place-soft:${cat.soft};--place-color:${cat.color}">
+        <div class="place-icon" aria-hidden="true">${cat.icon}</div>
         <div><button type="button" class="place-open" data-open="${escapeHtml(place.id)}"><span class="place-main"><strong>${escapeHtml(place.name)}</strong><span>${cat.label}${mealLabel(place) ? ' · ' + mealLabel(place) : ''} · ${dateText}${place.workName ? ' · ' + escapeHtml(place.workName) : ''}</span></span></button>${stayDetails(place)}${placeDetailsLink(place)}</div>
         <div class="place-actions"><button class="sort-handle" type="button" data-sort-handle="${escapeHtml(place.id)}" aria-label="调整${escapeHtml(place.name)}的顺序" aria-describedby="sortInstructions" title="长按拖动调整顺序；键盘上下方向键移动" ${total < 2 ? 'disabled' : ''}><svg viewBox="0 0 18 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="6" r="1.5"/><circle cx="12" cy="6" r="1.5"/><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="6" cy="18" r="1.5"/><circle cx="12" cy="18" r="1.5"/></svg></button></div>
       </div>`;
@@ -1173,7 +1245,7 @@
     function itineraryList(list) {
       return `<div class="itinerary-list" role="list" aria-label="行程地点">${list.map((place, index) => {
         const next = list[index + 1];
-        const route = next ? `<div class="route-between">${navLink('Google 地图导航', next, place, 'route-link', `从${place.name}到${next.name}的 Google 地图导航`)}</div>` : '';
+        const route = next ? `<div class="route-between">${navLink('Google 地图导航', next, place, 'route-link', `从${place.name}到${next.name}的 Google 地图导航`, '<span class="route-direction" aria-hidden="true"></span>')}</div>` : '';
         return `<div class="itinerary-stop" role="listitem" data-place-id="${escapeHtml(place.id)}">${placeRow(place, index, list.length)}${route}</div>`;
       }).join('')}</div>`;
     }
@@ -1217,7 +1289,7 @@
     function addAirport(code, terminal, bounds) {
       const pos = airportCoords[code]; if (!pos) return;
       const name = code === 'PVG' ? '上海浦东' : code === 'KIX' ? '大阪关西' : '东京成田';
-      const popup = new maplibregl.Popup({ offset: 30 }).setHTML(`<div class="popup-title">✈ ${name} ${code} ${terminal || ''}</div><div class="popup-sub">机场 · 航站楼以航班方案为准</div>${placeDetailsLink(airportQuery(code, terminal), 'nav-link')}`);
+      const popup = new maplibregl.Popup({ offset: 30 }).setHTML(`<div class="popup-title"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-plane"></use></svg> ${name} ${code} ${terminal || ''}</div><div class="popup-sub">机场 · 航站楼以航班方案为准</div>${placeDetailsLink(airportQuery(code, terminal), 'nav-link')}`);
       markers.push(new maplibregl.Marker({ element: pinIcon('flight', true, `${name} ${terminal}`), anchor: 'bottom' })
         .setLngLat([pos[1], pos[0]]).setPopup(popup).addTo(map));
       bounds.push(pos);
@@ -1239,7 +1311,7 @@
       const legendKeys = [...new Set(current.map(p => p.category))];
       if (flight) legendKeys.push('flight');
       const uniqueLegend = [...new Set(legendKeys)].filter(k => CATS[k]);
-      document.getElementById('mapLegend').innerHTML = uniqueLegend.map(key => `<span class="legend-item">${['maimai', 'food'].includes(key) ? CATS[key].icon : `<i class="legend-dot" style="--dot:${CATS[key].color}"></i>`}${CATS[key].label}</span>`).join('') || '<span class="legend-item"><i class="legend-dot" style="--dot:#557565"></i>待添加地点</span>';
+      document.getElementById('mapLegend').innerHTML = uniqueLegend.map(key => `<span class="legend-item">${`<span class="legend-symbol" style="--legend-color:${CATS[key].color}">${CATS[key].icon}</span>`}${CATS[key].label}</span>`).join('') || '<span class="legend-item"><i class="legend-dot" style="--dot:#557565"></i>待添加地点</span>';
       if (maiView.active) { updateMaiMapLabels(); drawFlightLine(); return; }
       if (pilgrimView.active) { updatePilgrimMapLabels(); drawFlightLine(); return; }
       if (selectedDay === 'unscheduled') {
@@ -1264,7 +1336,7 @@
       const mobile = window.matchMedia('(max-width: 850px)').matches;
       const sheet = document.querySelector('.side-card');
       const sheetHeight = Math.min(window.innerHeight * .56, 480);
-      const obscured = mobile && sheet.classList.contains('sheet-open') && !sheet.classList.contains('sheet-full') ? Math.max(44, sheetHeight - 58 + 24) : 44;
+      const obscured = mobile && !document.body.classList.contains('map-fullscreen') && sheet.classList.contains('sheet-open') && !sheet.classList.contains('sheet-full') ? Math.max(44, sheetHeight - 58 + 24) : 44;
       const padding = mobile ? { top: 82, bottom: Math.min(obscured, Math.max(44, map.getContainer().clientHeight - 140)), left: 25, right: 25 } : { top: 135, bottom: 60, left: 45, right: 45 };
       map.fitBounds(bounds, { padding, maxZoom, duration: 0 });
     }
@@ -1411,8 +1483,8 @@
       selectedDay = data.date || 'unscheduled'; activeFilter = 'all'; saveState(); dialog.close(); renderAll(); showToast(editingId ? '地点已更新' : '地点已添加');
     });
     map?.on('click', e => {
-      if (document.querySelector('.search-menu[open]') || document.querySelector('.map-card').classList.contains('map-settings-open')) {
-        closeSearchMenus(); setMobileMapOptionsOpen(false); return;
+      if (document.querySelector('.search-menu[open]') || !document.getElementById('mapDateOptions').hidden || document.querySelector('.map-card').classList.contains('map-settings-open')) {
+        closeSearchMenus(); setMobileMapOptionsOpen(false); setMapDatePickerOpen(false); return;
       }
       if (e.originalEvent.target.closest('.pin-button, .maplibregl-popup')) return;
       const coords = { lat: e.lngLat.lat, lng: e.lngLat.lng };
@@ -1481,6 +1553,77 @@
       document.querySelector('.map-card').classList.toggle('map-settings-open', open);
       document.getElementById('mobileMapOptionsBtn').setAttribute('aria-expanded', String(open));
     }
+    const mapFullscreenButton = document.getElementById('mapFullscreenBtn');
+    let mapFullscreen = false, ownsNativeFullscreen = false;
+    function setMapDatePickerOpen(open, restoreFocus = false) {
+      const button = document.getElementById('mapDateBtn'), options = document.getElementById('mapDateOptions');
+      options.hidden = !open;
+      document.querySelector('.map-card').classList.toggle('map-date-open', open);
+      button.setAttribute('aria-expanded', String(open));
+      if (open) {
+        closeSearchMenus(); setMobileMapOptionsOpen(false);
+        const selected = options.querySelector('[aria-current="date"]') || options.querySelector('button');
+        selected?.focus({ preventScroll: true });
+        selected?.scrollIntoView({ block: 'nearest' });
+      } else if (restoreFocus) button.focus({ preventScroll: true });
+    }
+    document.getElementById('mapDateBtn').addEventListener('click', () => {
+      setMapDatePickerOpen(document.getElementById('mapDateOptions').hidden);
+    });
+    document.getElementById('mapDateOptions').addEventListener('click', event => {
+      const option = event.target.closest('[data-map-day]');
+      if (!option) return;
+      selectedDay = option.dataset.mapDay; activeFilter = 'all';
+      if (maiView.active) closeMai(false);
+      if (pilgrimView.active) closePilgrims(false);
+      setMapDatePickerOpen(false, true); renderAll(); map?.resize();
+      document.querySelector('.content-scroll').scrollTop = 0;
+    });
+    document.getElementById('mapDateOptions').addEventListener('keydown', event => {
+      const options = [...event.currentTarget.querySelectorAll('button')];
+      const index = options.indexOf(document.activeElement);
+      const target = { ArrowDown: (index + 1) % options.length, ArrowUp: (index - 1 + options.length) % options.length, Home: 0, End: options.length - 1 }[event.key];
+      if (target != null) { event.preventDefault(); options[target].focus(); }
+    });
+    function setMapFullscreen(active) {
+      mapFullscreen = active;
+      document.body.classList.toggle('map-fullscreen', active);
+      mapFullscreenButton.setAttribute('aria-pressed', String(active));
+      mapFullscreenButton.setAttribute('aria-label', active ? '退出全屏地图' : '全屏地图');
+      mapFullscreenButton.title = active ? '退出全屏地图（Esc）' : '全屏地图';
+      document.getElementById('mapFullscreenLabel').textContent = active ? '退出全屏' : '全屏';
+      mapFullscreenButton.querySelector('use').setAttribute('href', active ? '#icon-minimize' : '#icon-maximize');
+      document.getElementById('mapDateBtn').disabled = !active;
+      setMapDatePickerOpen(false);
+      closeSearchMenus(); setMobileMapOptionsOpen(false);
+      requestAnimationFrame(() => map?.resize());
+      mapFullscreenButton.focus({ preventScroll: true });
+    }
+    async function exitMapFullscreen() {
+      if (ownsNativeFullscreen && document.fullscreenElement === document.documentElement) {
+        try { await document.exitFullscreen(); } catch (_) { /* Keep the exit button available if the browser refuses. */ return; }
+      }
+      ownsNativeFullscreen = false;
+      setMapFullscreen(false);
+    }
+    mapFullscreenButton.addEventListener('click', async () => {
+      if (mapFullscreen) { await exitMapFullscreen(); return; }
+      finishSheetDrag(null, true);
+      setMapFullscreen(true);
+      // Keep page-level fullscreen on browsers such as iPhone Safari without this API.
+      if (document.fullscreenEnabled && !document.fullscreenElement && document.documentElement.requestFullscreen) {
+        mapFullscreenButton.disabled = true;
+        try { await document.documentElement.requestFullscreen(); ownsNativeFullscreen = true; }
+        catch (_) { /* The map still fills the browser viewport. */ }
+        finally { mapFullscreenButton.disabled = false; mapFullscreenButton.focus({ preventScroll: true }); }
+      }
+    });
+    document.addEventListener('fullscreenchange', () => {
+      if (ownsNativeFullscreen && !document.fullscreenElement) {
+        ownsNativeFullscreen = false;
+        setMapFullscreen(false);
+      }
+    });
     const sheetHandle = document.getElementById('mobileSheetBtn');
     sheetHandle.addEventListener('pointerdown', event => {
       if (!window.matchMedia('(max-width: 850px)').matches || !event.isPrimary || event.button !== 0 || sheetDrag) return;
@@ -1521,7 +1664,7 @@
     }));
     document.getElementById('mobileMapOptionsBtn').addEventListener('click', () => {
       const open = !document.querySelector('.map-card').classList.contains('map-settings-open');
-      closeSearchMenus(); setMobileMapOptionsOpen(open);
+      closeSearchMenus(); setMapDatePickerOpen(false); setMobileMapOptionsOpen(open);
     });
     ['maiBtn', 'maiMapBtn', 'pilgrimBtn', 'pilgrimMapBtn'].forEach(id => document.getElementById(id).addEventListener('click', () => {
       closeSearchMenus(); setMobileSheetOpen(true);
@@ -1530,11 +1673,14 @@
     ['closeMaiBtn', 'closePilgrimBtn'].forEach(id => document.getElementById(id).addEventListener('click', () => setMobileSheetOpen(false)));
     document.getElementById('datebar').addEventListener('click', () => { closeSearchMenus(); setMobileMapOptionsOpen(false); });
     document.addEventListener('click', event => {
+      if (!event.target.closest('.map-date-picker')) setMapDatePickerOpen(false);
       if (!event.target.closest('.search-menu')) closeSearchMenus();
       if (!event.target.closest('.map-options, #mobileMapOptionsBtn')) setMobileMapOptionsOpen(false);
     });
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape' && !dialog.open && !document.getElementById('weatherDialog').open && !document.getElementById('flightDialog').open) {
+        if (!document.getElementById('mapDateOptions').hidden) { event.preventDefault(); setMapDatePickerOpen(false, true); return; }
+        if (mapFullscreen) { event.preventDefault(); exitMapFullscreen(); return; }
         const menu = document.querySelector('.search-menu[open]');
         if (menu) { closeSearchMenus(); menu.querySelector('summary').focus(); return; }
         setMobileMapOptionsOpen(false); setMobileSheetOpen(false);
