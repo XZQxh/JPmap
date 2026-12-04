@@ -17,6 +17,10 @@ const server = http.createServer((req, res) => {
   publicFiles['/weather-ui.js'] = ['weather-ui.js', 'text/javascript; charset=utf-8'];
   publicFiles['/weather.css'] = ['weather.css', 'text/css; charset=utf-8'];
   publicFiles['/assets/fuji-san.ico'] = ['assets/fuji-san.ico', 'image/x-icon'];
+  for (const [file, type] of [['japan-map.svg', 'image/svg+xml'], ['favicon.ico', 'image/x-icon'], ['apple-touch-icon.png', 'image/png'], ['japan-map-512.png', 'image/png']]) {
+    publicFiles['/assets/' + file] = ['assets/' + file, type];
+  }
+  publicFiles['/favicon.ico'] = ['assets/favicon.ico', 'image/x-icon'];
   publicFiles['/place-search.js'] = ['place-search.js', 'text/javascript; charset=utf-8'];
   publicFiles['/place-search-ui.js'] = ['place-search-ui.js', 'text/javascript; charset=utf-8'];
   publicFiles['/app-links.js'] = ['app-links.js', 'text/javascript; charset=utf-8'];

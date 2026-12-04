@@ -5,6 +5,8 @@
     "check:browser": "node scripts/check-cloud-browser.cjs",
     "check:itinerary": "node scripts/check-itinerary-browser.cjs",
     "check:fullscreen": "node scripts/check-fullscreen-browser.cjs",
+    "check:brand": "node scripts/check-brand-browser.cjs",
+    "icons:build": "node scripts/prepare-brand-icons.cjs",
     "check:online": "node scripts/check-cloud-browser.cjs --online --probe-cloud",
     "vendor:supabase": "node scripts/vendor-supabase.cjs",
     "build": "node scripts/build-pages.cjs"

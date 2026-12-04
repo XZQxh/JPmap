@@ -3,23 +3,45 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f7f8f7">
+  <meta name="theme-color" content="#f5f7fb">
   <meta name="referrer" content="strict-origin-when-cross-origin">
+  <script id="themeInit">
+    try {
+      const theme = localStorage.getItem('jpmap-theme-v1');
+      document.documentElement.dataset.theme = ['ocean', 'sakura', 'wisteria', 'forest'].includes(theme) ? theme : 'ocean';
+    } catch (_) { document.documentElement.dataset.theme = 'ocean'; }
+  </script>
   <title>日本旅行地图 · 2027</title>
+  <link rel="icon" href="assets/favicon.ico" sizes="16x16 32x32 48x48" type="image/x-icon">
+  <link rel="icon" href="assets/japan-map.svg" sizes="any" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" sizes="180x180">
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css" crossorigin="">
   <style>
     :root {
       color-scheme: light;
-      --ink: #202925;
-      --muted: #65706a;
-      --paper: #f7f8f7;
+      --ink: #242d3b;
+      --muted: #647083;
+      --paper: #f5f7fb;
       --surface: #ffffff;
-      --line: #e2e6e3;
-      --green: #245a49;
-      --green-soft: #e7f0eb;
+      --line: #dfe5ed;
+      --green: #285a86;
+      --green-soft: #eaf1f8;
+      --card-surface: #f0f4fa80;
+      --card-border: #d8e2ed;
       --coral: #d77a62;
       --shadow: 0 8px 28px rgba(28, 48, 39, .10);
     }
+    :root[data-theme="sakura"] { --ink: #352b31; --muted: #786671; --paper: #fcf7f9; --line: #eadfe5; --green: #a14665; --green-soft: #f8eaf0; --card-surface: #fbf0f480; --card-border: #ead7df; }
+    :root[data-theme="wisteria"] { --ink: #302b3b; --muted: #70667d; --paper: #f8f6fb; --line: #e4deed; --green: #6d548f; --green-soft: #f0ebf7; --card-surface: #f4effa80; --card-border: #e1d8ed; }
+    :root[data-theme="forest"] { --ink: #202925; --muted: #65706a; --paper: #f7f8f7; --line: #e2e6e3; --green: #245a49; --green-soft: #e7f0eb; --card-surface: #f2f6f380; --card-border: #dce5df; }
+    .theme-button { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; min-height: 34px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--green); font-size: 14px; cursor: pointer; }
+    .theme-dot { width: 12px; height: 12px; flex: 0 0 12px; border-radius: 50%; background: var(--green); }
+    .theme-dialog { width: min(380px, calc(100% - 28px)); }
+    .theme-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 4px 20px 20px; }
+    .theme-option { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 14px; }
+    .theme-option[aria-pressed="true"] { border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); background: var(--green-soft); }
+    .theme-option::before { content: ''; width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; background: var(--swatch); }
+    .theme-status { padding: 0 20px 16px; margin: 0; color: var(--muted); font-size: 12px; }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     html, body { margin: 0; min-height: 100%; background: var(--paper); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", "Microsoft YaHei", sans-serif; }
@@ -29,7 +51,8 @@
     button { cursor: pointer; }
     .app { max-width: 1440px; margin: 0 auto; height: 100dvh; min-height: 860px; display: flex; flex-direction: column; padding: 24px 28px; }
     .topbar { display: flex; flex-shrink: 0; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 22px; }
-    .brand { display: flex; align-items: center; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon { display: block; width: 46px; height: 46px; flex: 0 0 auto; }
 
     .brand h1 { margin: 0; font-size: 22px; letter-spacing: -.03em; font-weight: 650; }
     .brand p { margin: 5px 0 0; font-size: 14px; color: var(--muted); }
@@ -151,6 +174,7 @@
     .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group { margin-bottom: 30px; }
     .pin-button { border: 0; background: transparent; padding: 0; width: 40px; height: 44px; }
     .pin-button .marker { margin: 0 auto; }
+    .pin-button.airport-pin { display: grid; place-items: center; width: 40px; height: 40px; line-height: 0; }
     .side-card { position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 580px; }
     .side-card::before { content: ''; position: absolute; z-index: -1; right: -10px; bottom: 40px; width: min(76%, 320px); height: 420px; pointer-events: none; background: url('assets/pilgrimage-characters.webp') right bottom / contain no-repeat; opacity: .22; }
     .side-head { padding: 22px 22px 16px; }
@@ -202,7 +226,7 @@
     .flight-dialog .nav-note { font-size: 14px; line-height: 1.6; }
     .section-label { display: flex; align-items: center; justify-content: space-between; margin: 18px 0 4px; color: var(--muted); font-size: 12px; font-weight: 600; }
     .section-label span:last-child { font-weight: 450; }
-    .place-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: start; gap: 10px; border: 1px solid #dce5df; background: #f2f6f3f5; border-radius: 10px; padding: 14px 10px; margin: 0; }
+    .place-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: start; gap: 10px; border: 1px solid var(--card-border); background: var(--card-surface); border-radius: 10px; padding: 14px 10px; margin: 0; }
     .place-row > div:nth-child(2) { min-width: 0; }
     .place-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; background: var(--place-soft); color: var(--place-color, var(--green)); font-size: 16px; }
     .place-main { min-width: 0; }
@@ -226,7 +250,7 @@
     .itinerary-sorting { user-select: none; -webkit-user-select: none; }
     .itinerary-sorting .route-between { visibility: hidden; }
     .sort-placeholder > .place-row { visibility: hidden; }
-    .sort-placeholder::after { content: ''; position: absolute; inset: 4px 0 8px; border: 2px dashed #8eac9b; border-radius: 8px; background: #e7f0eb80; pointer-events: none; }
+    .sort-placeholder::after { content: ''; position: absolute; inset: 4px 0 8px; border: 2px dashed var(--green); border-radius: 8px; background: var(--green-soft); opacity: .7; pointer-events: none; }
     .sort-preview { position: fixed; z-index: 1000; margin: 0; padding: 16px 10px; background: var(--surface); border: 1px solid #9bafa4; border-radius: 8px; box-shadow: 0 12px 32px #19251f30; pointer-events: none; }
     .sort-preview .sort-handle { cursor: grabbing; color: var(--green); }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
@@ -236,7 +260,10 @@
     .footnote { margin: 0 20px 16px; color: var(--muted); font-size: 12px; line-height: 1.5; }
     .marker { display: grid; place-items: center; width: 34px; height: 34px; border: 2px solid white; border-radius: 50% 50% 50% 8px; transform: rotate(-45deg); box-shadow: 0 3px 9px #16221d4a; color: white; font-size: 14px; }
     .marker span { transform: rotate(45deg); }
-    .marker.airport { border-radius: 50%; background: #596b7b; }
+    .marker.airport { border-radius: 50%; color: #fff; transform: none; }
+    .marker.airport > span { display: grid; place-items: center; width: 100%; height: 100%; margin: 0; padding: 0; transform: none; text-shadow: none; }
+    .marker.airport .ui-icon { display: block; align-self: center; justify-self: center; width: 20px; height: 20px; margin: 0; color: #fff; stroke: #fff; stroke-width: 2.2; fill: none; }
+    .marker.airport .ui-icon use { stroke: #fff; }
     .popup-title { font-weight: 700; font-size: 12px; }
     .popup-sub { color: #727b75; font-size: 12px; margin-top: 3px; }
     dialog { width: min(440px, calc(100% - 28px)); max-height: min(90dvh, 720px); border: 1px solid var(--line); border-radius: 12px; padding: 0; background: var(--surface); box-shadow: 0 16px 48px #19251f26; color: var(--ink); }
@@ -259,7 +286,7 @@
     .place-search-result small { color: #66716a; font-size: 12px; }
     .place-search-result[aria-pressed="true"] { border-color: var(--green); background: var(--green-soft); box-shadow: inset 3px 0 var(--green); }
     .place-search-map { height: 220px; width: 100%; border-radius: 12px; margin-bottom: 10px; background: #e6ece7; }
-    .search-map-pin { width: 32px; height: 32px; padding: 0; border: 2px solid white; border-radius: 50%; background: #245a49; color: white; font-size: 14px; font-weight: 700; box-shadow: 0 2px 6px #0005; }
+    .search-map-pin { width: 32px; height: 32px; padding: 0; border: 2px solid white; border-radius: 50%; background: var(--green); color: white; font-size: 14px; font-weight: 700; box-shadow: 0 2px 6px #0005; }
     .search-map-pin.selected { background: #ac4e2e; outline: 3px solid #ac4e2e55; }
     .place-search-result:focus-visible, .search-map-pin:focus-visible { outline: 3px solid #d17b5e; outline-offset: 2px; }
     .place-search-controls button:disabled { opacity: .6; cursor: wait; }
@@ -267,7 +294,7 @@
     .field { display: block; margin: 0 0 12px; }
     .field > span { display: block; color: var(--muted); font-size: 14px; margin-bottom: 6px; }
     .field input, .field select, .field textarea { width: 100%; min-height: 42px; border: 1px solid var(--line); border-radius: 6px; padding: 10px 11px; background: white; color: var(--ink); font-size: 16px; outline: none; }
-    .field input:focus, .field select:focus, .field textarea:focus { border-color: #79a08d; box-shadow: 0 0 0 3px #dcebe2; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-soft); }
     .field textarea { min-height: 75px; resize: vertical; }
     .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .dialog-actions { display: flex; gap: 8px; justify-content: space-between; align-items: center; margin-top: 16px; }
@@ -295,10 +322,12 @@
       .app { height: 100dvh; min-height: 0; padding: max(7px, env(safe-area-inset-top)) 8px max(5px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
       .topbar { flex: 0 0 30px; gap: 8px; margin: 0; }
       .brand { gap: 8px; }
-
+      .brand-icon { width: 28px; height: 28px; }
       .brand h1 { font-size: 14px; }
       .brand p { display: none; }
-      .trip-meta { font-size: 12px; }
+      .trip-meta { font-size: 12px; gap: 4px; }
+      .theme-button { width: 32px; min-height: 32px; padding: 0; justify-content: center; }
+      .theme-button-label { display: none; }
       .trip-badge { padding: 5px 7px; border: 0; background: transparent; }
       .datebar { flex: 0 0 44px; gap: 4px; padding: 0; margin-bottom: 0; border-bottom: 0; touch-action: pan-x; }
       .date-chip { min-width: 45px; padding: 5px 7px; border-radius: 12px; }
@@ -410,9 +439,10 @@
   <main class="app">
     <header class="topbar">
       <div class="brand">
+        <img class="brand-icon" src="assets/japan-map.svg" width="46" height="46" alt="" aria-hidden="true">
         <div><h1>日本旅行地图</h1><p>关西 · 东京</p></div>
       </div>
-      <div class="trip-meta"><span class="trip-badge"><strong>2027.02.12</strong> — <strong>02.22</strong></span></div>
+      <div class="trip-meta"><span class="trip-badge"><strong>2027.02.12</strong> — <strong>02.22</strong></span><button type="button" class="theme-button" id="themeBtn" aria-haspopup="dialog" aria-controls="themeDialog" aria-label="主题切换"><span class="theme-dot" aria-hidden="true"></span><span class="theme-button-label">主题切换</span></button></div>
     </header>
 
     <nav class="datebar" id="datebar" aria-label="选择行程日期"></nav>
@@ -500,6 +530,18 @@
       </aside>
     </section>
   </main>
+
+
+  <dialog class="theme-dialog" id="themeDialog" aria-labelledby="themeTitle">
+    <div class="dialog-head"><h2 id="themeTitle">主题切换</h2><button class="close-btn" type="button" id="closeThemeBtn" aria-label="关闭主题切换">×</button></div>
+    <div class="theme-options" role="group" aria-label="选择主题">
+      <button type="button" class="theme-option" data-theme-choice="ocean" style="--swatch:#285a86" aria-pressed="false">海盐蓝</button>
+      <button type="button" class="theme-option" data-theme-choice="sakura" style="--swatch:#a14665" aria-pressed="false">樱花粉</button>
+      <button type="button" class="theme-option" data-theme-choice="wisteria" style="--swatch:#6d548f" aria-pressed="false">藤花紫</button>
+      <button type="button" class="theme-option" data-theme-choice="forest" style="--swatch:#245a49" aria-pressed="false">森林绿</button>
+    </div>
+    <p class="theme-status" id="themeStatus" role="status" hidden>浏览器未允许保存偏好，本次主题仍可使用。</p>
+  </dialog>
 
   <dialog id="flightDialog" class="flight-dialog" aria-labelledby="flightDialogTitle">
     <div class="dialog-head"><h2 id="flightDialogTitle">航班详情</h2><button class="button secondary" type="button" id="closeFlightBtn" aria-label="收起航班详情">收起</button></div>
@@ -1269,8 +1311,8 @@
     function pinIcon(category, airport = false, label = '查看地点', workColor = null) {
       const cat = airport ? CATS.flight : (CATS[category] || CATS.sight);
       const el = document.createElement('button');
-      el.className = 'pin-button'; el.type = 'button'; el.setAttribute('aria-label', label);
-      const markerColor = category === 'anime' && workColor ? (pilgrimage?.color(workColor, 0) || cat.color) : cat.color;
+      el.className = airport ? 'pin-button airport-pin' : 'pin-button'; el.type = 'button'; el.setAttribute('aria-label', label);
+      const markerColor = airport ? '#274c6b' : category === 'anime' && workColor ? (pilgrimage?.color(workColor, 0) || cat.color) : cat.color;
       el.innerHTML = `<div class="marker ${airport ? 'airport' : ''}" style="background:${markerColor}"><span>${cat.icon}</span></div>`;
       return el;
     }
@@ -1290,7 +1332,7 @@
       const pos = airportCoords[code]; if (!pos) return;
       const name = code === 'PVG' ? '上海浦东' : code === 'KIX' ? '大阪关西' : '东京成田';
       const popup = new maplibregl.Popup({ offset: 30 }).setHTML(`<div class="popup-title"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-plane"></use></svg> ${name} ${code} ${terminal || ''}</div><div class="popup-sub">机场 · 航站楼以航班方案为准</div>${placeDetailsLink(airportQuery(code, terminal), 'nav-link')}`);
-      markers.push(new maplibregl.Marker({ element: pinIcon('flight', true, `${name} ${terminal}`), anchor: 'bottom' })
+      markers.push(new maplibregl.Marker({ element: pinIcon('flight', true, `${name} ${terminal}`), anchor: 'center' })
         .setLngLat([pos[1], pos[0]]).setPopup(popup).addTo(map));
       bounds.push(pos);
     }
@@ -1678,7 +1720,7 @@
       if (!event.target.closest('.map-options, #mobileMapOptionsBtn')) setMobileMapOptionsOpen(false);
     });
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !dialog.open && !document.getElementById('weatherDialog').open && !document.getElementById('flightDialog').open) {
+      if (event.key === 'Escape' && !dialog.open && !document.getElementById('weatherDialog').open && !document.getElementById('flightDialog').open && !document.getElementById('themeDialog').open) {
         if (!document.getElementById('mapDateOptions').hidden) { event.preventDefault(); setMapDatePickerOpen(false, true); return; }
         if (mapFullscreen) { event.preventDefault(); exitMapFullscreen(); return; }
         const menu = document.querySelector('.search-menu[open]');
@@ -1760,6 +1802,40 @@
     setMobileSheetState('collapsed');
     setTimeout(() => map?.resize(), 100);
     window.addEventListener('resize', () => { finishSheetDrag(null, true); map?.resize(); });
+  </script>
+
+  <script id="themeController">
+    (() => {
+      const root = document.documentElement;
+      const names = { ocean: '海盐蓝', sakura: '樱花粉', wisteria: '藤花紫', forest: '森林绿' };
+      const papers = { ocean: '#f5f7fb', sakura: '#fcf7f9', wisteria: '#f8f6fb', forest: '#f7f8f7' };
+      const dialog = document.getElementById('themeDialog');
+      const button = document.getElementById('themeBtn');
+      const options = [...dialog.querySelectorAll('[data-theme-choice]')];
+      function refresh() {
+        const theme = root.dataset.theme;
+        button.setAttribute('aria-label', `主题切换，当前${names[theme]}`);
+        button.title = `主题切换 · ${names[theme]}`;
+        document.querySelector('meta[name="theme-color"]').content = papers[theme];
+        options.forEach(option => option.setAttribute('aria-pressed', String(option.dataset.themeChoice === theme)));
+      }
+      button.addEventListener('click', () => {
+        dialog.showModal();
+        options.find(option => option.dataset.themeChoice === root.dataset.theme)?.focus();
+      });
+      document.getElementById('closeThemeBtn').addEventListener('click', () => dialog.close());
+      options.forEach(option => option.addEventListener('click', () => {
+        const theme = option.dataset.themeChoice;
+        if (!Object.hasOwn(names, theme)) return;
+        root.dataset.theme = theme;
+        try { localStorage.setItem('jpmap-theme-v1', theme); }
+        catch (_) { document.getElementById('themeStatus').hidden = false; }
+        refresh();
+        dialog.close();
+        button.focus();
+      }));
+      refresh();
+    })();
   </script>
 </body>
 </html>
