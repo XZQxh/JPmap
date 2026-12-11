@@ -5,6 +5,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { PGlite } = require('@electric-sql/pglite');
 const { createController } = require('../cloud-sync.js');
+const flightData = require('../flight-data.js');
 let pg;
 before(async () => {
   pg = new PGlite();
@@ -126,4 +127,36 @@ test('existing owner cache and cloud data survive the workspace migration', asyn
   await c.connect(id);
   assert.equal(data.places[0].name, 'cloud plan');
   assert.equal((await transport(id).load()).version, row.version);
+});
+
+test('custom flights sync only to their owner, and adding in another account leaves legacy flights and all old fields unchanged', async t => {
+  const legacy = { ...payload('existing places'), flights: [{ id: 'ho1337', confirmed: false, personalNote: '老用户的备注', customField: { keep: true } }],
+    trip: { startDate: '2028-12-30', endDate: '2029-01-03' }, works: [{ id: 1, name: '保留的关注', enabled: true }] };
+  const before = await transport('flight-owner-old').save(legacy, 0);
+  let id = 'flight-owner-old', data = payload('guest'), cache = new Map();
+  const storage = { getItem: key => cache.get(key) || null, setItem: (key, value) => cache.set(key, value) };
+  const controller = createController({ storage, getSnapshot: () => data, applySnapshot: value => { data = value; },
+    transport: { load: () => transport(id).load(), save: (p, version) => transport(id).save(p, version) } });
+  t.after(() => controller.disconnect());
+  await controller.connect(id);
+  assert.deepEqual(data, legacy);
+  id = 'flight-owner-new'; await controller.connect(id);
+  assert.deepEqual(data.flights, []);
+  data.trip = legacy.trip;
+  data.flights.push(flightData.create({ code: 'AB123', date: '2029-01-01', endDate: '2029-01-01', fromName: '出发机场', toName: '到达机场', fromTime: '10:00', toTime: '12:00', fromUtcOffset: '+08:00', toUtcOffset: '+08:00', confirmed: true }, data.trip, 'flight-user-new'));
+  controller.changed(); await controller.sync();
+  const saved = await transport(id).load();
+  assert.equal(saved.payload.flights[0].id, 'flight-user-new');
+  const old = await transport('flight-owner-old').load();
+  assert.deepEqual(old.payload, legacy); assert.equal(old.version, before.version);
+  id = 'flight-owner-old'; await controller.connect(id);
+  assert.deepEqual(data, legacy);
+  assert.equal((await transport('flight-owner-new').load()).payload.flights.length, 1);
+  data.flights.push({ ...saved.payload.flights[0], id: 'flight-owner-old-new' });
+  controller.changed(); await controller.sync();
+  const extended = (await transport(id).load()).payload;
+  assert.deepEqual(extended.flights[0], legacy.flights[0]);
+  assert.deepEqual(extended.places, legacy.places); assert.deepEqual(extended.works, legacy.works);
+  assert.deepEqual(extended.trip, legacy.trip);
+  assert.equal((await transport('flight-owner-new').load()).payload.flights.length, 1);
 });

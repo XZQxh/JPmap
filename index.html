@@ -198,6 +198,8 @@
     .flight-compact-route { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 6px; font-size: 14px; line-height: 1.5; white-space: nowrap; }
     .flight-compact-route strong { font-size: 14px; }
     .flight-compact-route .route-arrow { font-size: 14px; }
+    .flight-compact-route > span:not(.route-arrow) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .flight-compact-route > span:last-child { text-align: right; }
     .flight-status { flex-shrink: 0; border-radius: 4px; font-size: 12px; padding: 5px 8px; }
     .flight-status.confirmed { background: #e5f1e9; color: #286047; }
     .flight-route { display: grid; grid-template-columns: 1fr 30px 1fr; gap: 5px; align-items: center; margin: 12px 1px 9px; }
@@ -224,6 +226,15 @@
     .flight-detail-heading { font-size: 16px; margin: 20px 0 8px; }
     .flight-dialog .nav-link { font-size: 14px; min-height: 40px; }
     .flight-dialog .nav-note { font-size: 14px; line-height: 1.6; }
+    .itinerary-add-actions { display: flex; gap: 8px; margin: 1px 17px 17px; }
+    .itinerary-add-actions .quick-add { flex: 1; margin: 0; min-width: 0; padding: 10px 6px; }
+    .flight-editor { width: min(620px, calc(100% - 28px)); }
+    .flight-editor .field > span { font-size: 14px; }
+    .flight-editor .field-row > * { min-width: 0; }
+    .flight-editor input { min-width: 0; font-size: 16px; }
+    .flight-editor-section { font-size: 16px; margin: 18px 0 12px; }
+    .flight-editor-error { color: #9c3939; font-size: 14px; line-height: 1.5; }
+    .flight-edit-action { border: 0; background: transparent; color: var(--green); text-decoration: underline; padding: 0; font-size: 14px; }
     .section-label { display: flex; align-items: center; justify-content: space-between; margin: 18px 0 4px; color: var(--muted); font-size: 12px; font-weight: 600; }
     .section-label span:last-child { font-weight: 450; }
     .place-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: start; gap: 10px; border: 1px solid var(--card-border); background: var(--card-surface); border-radius: 10px; padding: 14px 10px; margin: 0; }
@@ -524,7 +535,10 @@
           <p class="sr-only" id="sortInstructions">长按手柄拖动调整顺序；也可聚焦手柄后按上下方向键移动，Home 或 End 移到开头或末尾。拖动时按 Escape 取消。</p>
           <div class="sr-only" id="sortStatus" role="status" aria-live="polite" aria-atomic="true"></div>
         </div>
-        <button class="quick-add" id="quickAddBtn" type="button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-plus"></use></svg>添加地点或备注</button>
+        <div class="itinerary-add-actions">
+          <button class="quick-add" id="quickAddBtn" type="button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-plus"></use></svg>添加地点或备注</button>
+          <button class="quick-add" id="addFlightBtn" type="button" aria-haspopup="dialog" aria-controls="flightEditorDialog"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-plane"></use></svg>添加航班</button>
+        </div>
         <p class="footnote" id="cloudFootnote">行程保存在本机；登录后可跨设备同步。</p>
         </div>
       </aside>
@@ -546,6 +560,52 @@
   <dialog id="flightDialog" class="flight-dialog" aria-labelledby="flightDialogTitle">
     <div class="dialog-head"><h2 id="flightDialogTitle">航班详情</h2><button class="button secondary" type="button" id="closeFlightBtn" aria-label="收起航班详情">收起</button></div>
     <div class="dialog-body" id="flightDetailContent"></div>
+  </dialog>
+
+  <dialog id="flightEditorDialog" class="flight-editor" aria-labelledby="flightEditorTitle">
+    <form id="flightEditorForm">
+      <div class="dialog-head"><h2 id="flightEditorTitle">添加航班</h2><button class="close-btn" type="button" id="closeFlightEditorBtn" aria-label="关闭航班编辑">×</button></div>
+      <div class="dialog-body">
+        <div class="field-row">
+          <label class="field"><span>航班号</span><input name="code" required maxlength="12" placeholder="HO1337" autocapitalize="characters"></label>
+          <label class="field"><span>航司（选填）</span><input name="airline" maxlength="80" placeholder="吉祥航空"></label>
+        </div>
+        <p class="nav-note">日期与时间均按机场当地填写，航班加入出发日。</p>
+        <h3 class="flight-editor-section">出发</h3>
+        <label class="field"><span>出发机场</span><input name="fromName" required maxlength="100" placeholder="上海浦东"></label>
+        <div class="field-row">
+          <label class="field"><span>机场代码（选填）</span><input name="from" maxlength="3" placeholder="PVG" autocapitalize="characters"></label>
+          <label class="field"><span>航站楼（选填）</span><input name="fromTerminal" maxlength="30" placeholder="T2"></label>
+        </div>
+        <div class="field-row">
+          <label class="field"><span>出发日期</span><input name="date" type="date" required></label>
+          <label class="field"><span>起飞时间</span><input name="fromTime" type="time" required></label>
+        </div>
+        <label class="field"><span>出发地时区 UTC</span><input name="fromUtcOffset" required maxlength="6" placeholder="+08:00" aria-describedby="flightTimezoneHint"></label>
+        <h3 class="flight-editor-section">到达</h3>
+        <label class="field"><span>到达机场</span><input name="toName" required maxlength="100" placeholder="大阪关西"></label>
+        <div class="field-row">
+          <label class="field"><span>机场代码（选填）</span><input name="to" maxlength="3" placeholder="KIX" autocapitalize="characters"></label>
+          <label class="field"><span>航站楼（选填）</span><input name="toTerminal" maxlength="30" placeholder="T1"></label>
+        </div>
+        <div class="field-row">
+          <label class="field"><span>到达日期</span><input name="endDate" type="date" required></label>
+          <label class="field"><span>到达时间</span><input name="toTime" type="time" required></label>
+        </div>
+        <label class="field"><span>到达地时区 UTC</span><input name="toUtcOffset" required maxlength="6" placeholder="+09:00" aria-describedby="flightTimezoneHint"></label>
+        <p class="nav-note" id="flightTimezoneHint">中国为 +08:00，日本为 +09:00；其他地区填写出行当天的 UTC 时差。</p>
+        <label class="field"><span>预订状态</span><select name="confirmed"><option value="true">已订</option><option value="false">待订</option></select></label>
+        <details><summary>更多信息（选填）</summary>
+          <div class="field-row" style="margin-top:12px">
+            <label class="field"><span>机型</span><input name="aircraft" maxlength="80"></label>
+            <label class="field"><span>餐食</span><input name="meal" maxlength="80"></label>
+          </div>
+          <label class="field"><span>航班备注</span><textarea name="personalNote" maxlength="500" rows="2"></textarea></label>
+        </details>
+        <p id="flightEditorError" class="flight-editor-error" role="alert"></p>
+        <div class="dialog-actions"><button class="button danger" id="deleteFlightBtn" type="button" hidden>删除航班</button><span style="flex:1"></span><button class="button secondary" id="cancelFlightEditorBtn" type="button">取消</button><button class="button primary" type="submit">保存航班</button></div>
+      </div>
+    </form>
   </dialog>
 
   <dialog id="weatherDialog" class="weather-dialog" aria-labelledby="weatherDialogTitle">
@@ -626,6 +686,7 @@
   </dialog>
   <script src="supabase-config.js"></script>
   <script src="trip-data.js"></script>
+  <script src="flight-data.js"></script>
   <script src="cloud-sync.js"></script>
   <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js" crossorigin=""></script>
   <script src="map-style.js"></script>
@@ -667,8 +728,8 @@
     function updateSavedFlights(list) {
       return (Array.isArray(list) ? list : []).map(flight => ({ ...FLIGHTS.find(item => item.id === flight.id), ...flight }));
     }
-    let flightState = updateSavedFlights(saved?.flights);
-    let trip = window.JP_TRIP_DATA.infer(saved ? { ...saved, flights: flightState } : null);
+    let flightState = Array.isArray(saved?.flights) ? saved.flights : [];
+    let trip = window.JP_TRIP_DATA.infer(saved ? { ...saved, flights: updateSavedFlights(flightState) } : null);
     DAYS = window.JP_TRIP_DATA.days(trip);
     let selectedDay = DAYS[0] || 'unscheduled';
     let weatherPanel = null;
@@ -676,6 +737,7 @@
     let editorCoords = null;
     let editingId = null;
     let toastTimer;
+    let flightWorkspaceGeneration = 0, flightEditorGeneration = null, editingFlightId = null;
     const fallbackStyle = {
       version: 8, sources: { gsi: { type: 'raster', tileSize: 256, minzoom: 5, maxzoom: 18,
         tiles: ['https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png'],
@@ -1135,8 +1197,9 @@
     function mealLabel(place) {
       return place.category === 'food' ? ({ lunch: '午餐', dinner: '晚餐' }[place.meal] || '') : '';
     }
-    function airportQuery(code, terminal) {
-      return `${code === 'KIX' ? '関西国際空港' : code === 'NRT' ? '成田国際空港' : '上海浦東国際空港'} 第${terminal.slice(1)}ターミナル`;
+    function airportQuery(code, terminal = '', name = '') {
+      const airport = ({ KIX: '関西国際空港', NRT: '成田国際空港', PVG: '上海浦東国際空港' })[code] || name || code;
+      return airport + (terminal ? (/^T\d+$/i.test(terminal) ? ` 第${terminal.slice(1)}ターミナル` : ` ${terminal}`) : '');
     }
     function flightConnections(flight) {
       const stay = id => places.find(p => p.id === id);
@@ -1147,7 +1210,12 @@
       if (osaka && flight.id === 'ho1337') links = navLink('KIX T1 至大阪 Airbnb', osaka, airportQuery('KIX', 'T1'));
       if (kyoto && tokyo && flight.id === 'mm309') links = navLink('京都住宿至 KIX T2', airportQuery('KIX', 'T2'), kyoto) + navLink('NRT T1 至东京 Airbnb', tokyo, airportQuery('NRT', 'T1'));
       if (tokyo && flight.id === 'ho1380') links = navLink('东京住宿至 NRT T2', airportQuery('NRT', 'T2'), tokyo);
-      return `<div class="nav-links">${links}</div><p class="nav-note">在 Google 地图中选择出发时间；住宿入口请与房东确认。</p>`;
+      const hasStayConnection = !!links;
+      if (!links && flight.fromName && flight.toName) {
+        links = navLink('前往出发机场', airportQuery(flight.from, flight.fromTerminal, flight.fromName)) +
+          `<a class="nav-link app-link" data-app-link="google" href="${escapeHtml(googlePlaceUrl(airportQuery(flight.to, flight.toTerminal, flight.toName)))}" target="_blank" rel="noopener noreferrer">${appIcon('google')}<span>查看到达机场</span></a>`;
+      }
+      return `<div class="nav-links">${links}</div><p class="nav-note">${hasStayConnection ? '在 Google 地图中选择出发时间；住宿入口请与房东确认。' : '在 Google 地图中选择实际出发时间。'}</p>`;
     }
 
     function saveState() { localStorage.setItem(STORE_KEY, JSON.stringify({ places, flights: flightState, trip, accommodationRevision: ACCOMMODATION_REVISION })); window.JP_SYNC_CHANGE?.(); }
@@ -1161,7 +1229,10 @@
       if (!place.date) return false;
       return place.endDate ? place.date <= day && day <= place.endDate : place.date === day;
     }
-    function getFlight(day) { return flightState.find(f => f.date === day); }
+    function getFlight(day) { return updateSavedFlights(flightState).find(f => f.date === day); }
+    function getFlights(day) {
+      return updateSavedFlights(flightState).filter(flight => day === 'unscheduled' ? !DAYS.includes(flight.date) : flight.date === day);
+    }
     function showToast(message) {
       const el = document.getElementById('toast'); el.textContent = message; el.classList.add('show');
       clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
@@ -1230,9 +1301,12 @@
       return activeFilter === 'all' ? all : all.filter(p => p.category === activeFilter);
     }
     function flightCard(flight) {
-      return `<button type="button" class="flight-card" data-flight="${escapeHtml(flight.id)}" aria-haspopup="dialog" aria-controls="flightDialog" aria-label="${escapeHtml(flight.code)} ${escapeHtml(flight.airline)}，${escapeHtml(flight.fromTime)} ${escapeHtml(flight.fromTerminal)} 至 ${escapeHtml(flight.toTime)} ${escapeHtml(flight.toTerminal)}，已订，查看详情">
-        <span class="flight-top"><span class="flight-label"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-plane"></use></svg><strong>${escapeHtml(flight.code)}</strong><span class="flight-airline">${escapeHtml(flight.airline)}</span></span><span class="flight-status confirmed">✓ 已订</span></span>
-        <span class="flight-compact-route"><span><strong>${escapeHtml(flight.fromTime)}</strong> ${escapeHtml(flight.from)} ${escapeHtml(flight.fromTerminal)}</span><span class="route-arrow" aria-hidden="true">→</span><span><strong>${escapeHtml(flight.toTime)}</strong> ${escapeHtml(flight.to)} ${escapeHtml(flight.toTerminal)}</span></span>
+      const confirmed = flight.confirmed !== false;
+      const dayOffset = flight.endDate ? Math.round((Date.parse(flight.endDate) - Date.parse(flight.date)) / 86400000) : 0;
+      const arrivalDay = dayOffset ? ` (${dayOffset > 0 ? '+' : ''}${dayOffset}天)` : '';
+      return `<button type="button" class="flight-card" data-flight="${escapeHtml(flight.id)}" aria-haspopup="dialog" aria-controls="flightDialog" aria-label="${escapeHtml(flight.code)} ${escapeHtml(flight.airline)}，${escapeHtml(flight.fromTime)} ${escapeHtml(flight.fromTerminal)} 至 ${escapeHtml(flight.toTime)} ${escapeHtml(flight.toTerminal)}${arrivalDay}，${confirmed ? '已订' : '待订'}，查看详情">
+        <span class="flight-top"><span class="flight-label"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-plane"></use></svg><strong>${escapeHtml(flight.code)}</strong><span class="flight-airline">${escapeHtml(flight.airline)}</span></span><span class="flight-status ${confirmed ? 'confirmed' : ''}">${confirmed ? '✓ 已订' : '待订'}</span></span>
+        <span class="flight-compact-route"><span><strong>${escapeHtml(flight.fromTime)}</strong> ${escapeHtml(flight.from || flight.fromName)} ${escapeHtml(flight.fromTerminal)}</span><span class="route-arrow" aria-hidden="true">→</span><span><strong>${escapeHtml(flight.toTime)}</strong> ${escapeHtml(flight.to || flight.toName)} ${escapeHtml(flight.toTerminal)}${arrivalDay}</span></span>
       </button>`;
     }
     function flightLookupLinks(flight) {
@@ -1241,27 +1315,29 @@
         KIX: 'https://www.kansai-airport.or.jp/en/flight/search',
         NRT: `https://www.narita-airport.jp/en/flight/${departure ? 'dep' : 'arr'}-search/`
       })[code];
-      const link = (url, label) => `<a class="nav-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`;
-      return `<div class="nav-links">${link(airportUrl(flight.from, true), `${flight.fromName}出发动态`)}${link(airportUrl(flight.to, false), `${flight.toName}到达动态`)}${flight.id === 'mm309' ? link('https://www.flypeach.com/en/lm/flightStatus', 'Peach 航班动态') : ''}</div>`;
+      const link = (url, label) => url ? `<a class="nav-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>` : '';
+      const links = link(airportUrl(flight.from, true), `${flight.fromName}出发动态`) + link(airportUrl(flight.to, false), `${flight.toName}到达动态`) + (flight.id === 'mm309' ? link('https://www.flypeach.com/en/lm/flightStatus', 'Peach 航班动态') : '');
+      return links ? `<div class="nav-links">${links}</div>` : '';
     }
     function flightDetails(flight) {
-      const zone = code => code === 'PVG' ? '中国时间 UTC+8' : '日本时间 UTC+9';
+      const zone = (code, offset) => offset ? `UTC${escapeHtml(offset)}` : code === 'PVG' ? '中国时间 UTC+8' : ['KIX', 'NRT'].includes(code) ? '日本时间 UTC+9' : '当地时间';
       const personalNote = flightState.find(item => item.id === flight.id)?.personalNote || '';
-      return `<div class="flight-detail-meta"><span>${escapeHtml(flight.airline)} · ${escapeHtml(flight.code)}</span><span class="flight-status confirmed">✓ 机票已订</span></div>
+      const lookup = flightLookupLinks(flight);
+      return `<div class="flight-detail-meta"><span>${escapeHtml(flight.airline)} · ${escapeHtml(flight.code)}</span><span class="flight-status ${flight.confirmed !== false ? 'confirmed' : ''}">${flight.confirmed !== false ? '✓ 机票已订' : '待订'}</span><button class="flight-edit-action" type="button" data-edit-flight="${escapeHtml(flight.id)}">编辑航班</button></div>
         <p class="flight-note">${escapeHtml(flight.date)} · ${dateLabel(flight.date, true).split(' ')[1]} · 飞行 ${escapeHtml(flight.duration)}</p>
-        <div class="flight-route"><div class="airport"><strong>${escapeHtml(flight.fromTime)}</strong><span>${escapeHtml(flight.fromName)} ${escapeHtml(flight.from)} · ${escapeHtml(flight.fromTerminal)}</span><small>${zone(flight.from)}</small></div><div class="route-arrow" aria-hidden="true">→</div><div class="airport"><strong>${escapeHtml(flight.toTime)}</strong><span>${escapeHtml(flight.toName)} ${escapeHtml(flight.to)} · ${escapeHtml(flight.toTerminal)}</span><small>${zone(flight.to)}</small></div></div>
+        <div class="flight-route"><div class="airport"><strong>${escapeHtml(flight.fromTime)}</strong><span>${escapeHtml(flight.fromName)} ${escapeHtml(flight.from)} ${escapeHtml(flight.fromTerminal)}</span><small>${escapeHtml(flight.date)} · ${zone(flight.from, flight.fromUtcOffset)}</small></div><div class="route-arrow" aria-hidden="true">→</div><div class="airport"><strong>${escapeHtml(flight.toTime)}</strong><span>${escapeHtml(flight.toName)} ${escapeHtml(flight.to)} ${escapeHtml(flight.toTerminal)}</span><small>${escapeHtml(flight.endDate || flight.date)} · ${zone(flight.to, flight.toUtcOffset)}</small></div></div>
         <h3 class="flight-detail-heading">机场接驳导航</h3>
         ${flightConnections(flight)}
-        <p class="flight-note">${escapeHtml(flight.note)}</p>
-        <p class="nav-note">${escapeHtml(flight.aircraft)} · ${escapeHtml(flight.meal)}</p>
+        ${flight.note ? `<p class="flight-note">${escapeHtml(flight.note)}</p>` : ''}
+        ${flight.aircraft || flight.meal ? `<p class="nav-note">${[flight.aircraft, flight.meal].filter(Boolean).map(escapeHtml).join(' · ')}</p>` : ''}
         <form class="flight-memo" id="flightNoteForm" data-flight="${escapeHtml(flight.id)}">
           <label class="field"><span>航班备注（可选）</span><textarea name="personalNote" rows="2" maxlength="500" placeholder="查完后记一下柜台、登机口或行李额度">${escapeHtml(personalNote)}</textarea></label>
           <div class="flight-memo-footer"><span class="nav-note" id="flightNoteStatus" role="status">仅保存在当前设备</span><button class="button secondary" type="submit">保存备注</button></div>
         </form>
-        <details class="flight-lookup"><summary>备用 · 官方航班查询</summary><p class="nav-note">在官网选择出行日期并搜索 ${escapeHtml(flight.code)}。时间与航站楼以实际出行信息为准。</p>${flightLookupLinks(flight)}</details>`;
+        ${lookup ? `<details class="flight-lookup"><summary>备用 · 官方航班查询</summary><p class="nav-note">在官网选择出行日期并搜索 ${escapeHtml(flight.code)}。时间与航站楼以实际出行信息为准。</p>${lookup}</details>` : ''}`;
     }
     function openFlightDetails(id) {
-      const flight = flightState.find(item => item.id === id);
+      const flight = updateSavedFlights(flightState).find(item => item.id === id);
       if (!flight) return;
       const modal = document.getElementById('flightDialog');
       document.getElementById('flightDialogTitle').textContent = `${flight.code} · 航班详情`;
@@ -1275,6 +1351,43 @@
       flightState = flightState.map(flight => flight.id === id ? { ...flight, personalNote: note.trim().slice(0, 500) } : flight);
       try { saveState(); return '航班备注已保存在本机，云端状态见“行程同步”'; }
       catch (_) { return '本次已保留，设备存储不可用'; }
+    }
+    function openFlightEditor(id = null) {
+      if (!trip) {
+        openTripSettings();
+        document.getElementById('tripSettingsError').textContent = '请先设置行程日期，再添加航班';
+        return;
+      }
+      const flight = id ? updateSavedFlights(flightState).find(item => item.id === id) : null;
+      if (id && !flight) return;
+      const form = document.getElementById('flightEditorForm');
+      form.reset(); form.querySelector('details').open = false;
+      editingFlightId = id; flightEditorGeneration = flightWorkspaceGeneration;
+      const day = DAYS.includes(selectedDay) ? selectedDay : DAYS[0];
+      const defaults = { date: day, endDate: day, fromUtcOffset: '+08:00', toUtcOffset: '+09:00', confirmed: 'true' };
+      for (const input of form.elements) {
+        if (!input.name) continue;
+        const value = flight ? input.name === 'endDate' ? flight.endDate || flight.date : input.name === 'confirmed' ? String(flight.confirmed !== false) :
+          input.name === 'fromUtcOffset' ? flight.fromUtcOffset || ({ PVG: '+08:00', KIX: '+09:00', NRT: '+09:00' })[flight.from] :
+          input.name === 'toUtcOffset' ? flight.toUtcOffset || ({ PVG: '+08:00', KIX: '+09:00', NRT: '+09:00' })[flight.to] : flight[input.name] : defaults[input.name];
+        input.value = value ?? '';
+      }
+      form.elements.date.min = trip.startDate; form.elements.date.max = trip.endDate;
+      document.getElementById('flightEditorTitle').textContent = flight ? '编辑航班' : '添加航班';
+      document.getElementById('deleteFlightBtn').hidden = !flight;
+      document.getElementById('flightEditorError').textContent = '';
+      const details = document.getElementById('flightDialog');
+      if (details.open) details.close();
+      document.getElementById('flightEditorDialog').showModal();
+    }
+    function storeFlight(values, id) {
+      const existing = id ? flightState.find(item => item.id === id) : null;
+      if (id && !existing) throw new Error('该航班已变化，请关闭窗口后重试');
+      const flight = window.JP_FLIGHT_DATA.create(values, trip, id || `flight-${crypto.randomUUID()}`);
+      const previous = flightState;
+      flightState = existing ? flightState.map(item => item.id === id ? { ...item, ...flight } : item) : [...flightState, flight];
+      try { saveState(); } catch (error) { flightState = previous; throw error; }
+      return flight;
     }
     function placeRow(place, index, total) {
       const cat = CATS[place.category] || CATS.sight;
@@ -1295,10 +1408,10 @@
     function renderContent() {
       itinerarySort.cancel();
       const content = document.getElementById('dayContent');
-      const flight = selectedDay === 'unscheduled' ? null : getFlight(selectedDay);
+      const flights = getFlights(selectedDay), flight = flights[0];
       const list = visiblePlaces();
       let html = '';
-      if (flight) html += flightCard(flight);
+      html += flights.map(item => (selectedDay === 'unscheduled' ? `<p class="nav-note">出发 · ${escapeHtml(item.date)}</p>` : '') + flightCard(item)).join('');
       const label = selectedDay === 'unscheduled' ? '已收藏地点' : '当天安排';
       html += `<div class="section-label"><span>${label}</span><span>${list.length} 个地点</span></div>`;
       html += list.length ? itineraryList(list) : `<div class="empty">${selectedDay === 'unscheduled' ? '暂无收藏。点击地图添加地点。' : '暂无安排。添加地点，或从“未排期”选择。'}</div>`;
@@ -1343,10 +1456,10 @@
       const bounds = [];
       const current = visiblePlaces();
       current.forEach(p => addPlaceMarker(p, bounds));
-      const flight = selectedDay === 'unscheduled' ? null : getFlight(selectedDay);
-      if (flight) {
-        if (flight.from !== 'PVG' || getFlight(selectedDay)?.id === 'mm309') addAirport(flight.from, flight.fromTerminal, bounds);
-        if (flight.to !== 'PVG') addAirport(flight.to, flight.toTerminal, bounds);
+      const flights = selectedDay === 'unscheduled' ? [] : getFlights(selectedDay), flight = flights[0];
+      for (const item of flights) {
+        if (item.from !== 'PVG' || item.id.startsWith('flight-')) addAirport(item.from, item.fromTerminal, bounds);
+        if (item.to !== 'PVG' || item.id.startsWith('flight-')) addAirport(item.to, item.toTerminal, bounds);
       }
       const loc = selectedDay === 'unscheduled' ? ['自由收集', '巡礼灵感'] : [dayLocation(selectedDay), '行程地图'];
       document.getElementById('map-kicker').textContent = selectedDay === 'unscheduled' ? '自由收集' : dateLabel(selectedDay, true);
@@ -1719,7 +1832,7 @@
       if (!event.target.closest('.map-options, #mobileMapOptionsBtn')) setMobileMapOptionsOpen(false);
     });
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !dialog.open && !document.getElementById('weatherDialog').open && !document.getElementById('flightDialog').open && !document.getElementById('themeDialog').open) {
+      if (event.key === 'Escape' && !dialog.open && !document.getElementById('weatherDialog').open && !document.getElementById('flightDialog').open && !document.getElementById('flightEditorDialog').open && !document.getElementById('themeDialog').open) {
         if (!document.getElementById('mapDateOptions').hidden) { event.preventDefault(); setMapDatePickerOpen(false, true); return; }
         if (mapFullscreen) { event.preventDefault(); exitMapFullscreen(); return; }
         const menu = document.querySelector('.search-menu[open]');
@@ -1770,6 +1883,42 @@
       document.addEventListener('visibilitychange', () => { if (!document.hidden && weatherDialog.open) weatherPanel.render(); });
     }
     document.getElementById('closeFlightBtn').addEventListener('click', () => document.getElementById('flightDialog').close());
+    document.getElementById('addFlightBtn').addEventListener('click', () => openFlightEditor());
+    for (const id of ['closeFlightEditorBtn', 'cancelFlightEditorBtn']) document.getElementById(id).addEventListener('click', () => document.getElementById('flightEditorDialog').close());
+    document.getElementById('flightEditorDialog').addEventListener('close', () => {
+      editingFlightId = null; flightEditorGeneration = null;
+      document.getElementById('flightEditorForm').reset();
+    });
+    document.getElementById('flightDetailContent').addEventListener('click', event => {
+      const edit = event.target.closest('[data-edit-flight]');
+      if (edit) openFlightEditor(edit.dataset.editFlight);
+    });
+    for (const prefix of ['from', 'to']) document.getElementById('flightEditorForm').elements[prefix].addEventListener('input', event => {
+      const code = event.target.value.trim().toUpperCase(), form = document.getElementById('flightEditorForm');
+      event.target.value = code;
+      const airport = { PVG: ['上海浦东', '+08:00'], KIX: ['大阪关西', '+09:00'], NRT: ['东京成田', '+09:00'] }[code];
+      if (airport && !form.elements[prefix + 'Name'].value.trim()) form.elements[prefix + 'Name'].value = airport[0];
+      if (code) form.elements[prefix + 'UtcOffset'].value = airport?.[1] || '';
+    });
+    document.getElementById('flightEditorForm').addEventListener('submit', event => {
+      event.preventDefault();
+      if (!document.getElementById('flightEditorDialog').open || flightEditorGeneration !== flightWorkspaceGeneration) return;
+      const form = event.currentTarget, values = Object.fromEntries(new FormData(form));
+      values.confirmed = values.confirmed === 'true';
+      try {
+        const flight = storeFlight(values, editingFlightId);
+        selectedDay = flight.date; activeFilter = 'all';
+        document.getElementById('flightEditorDialog').close();
+        renderAll(); setMobileSheetOpen(true); showToast('航班已保存');
+      } catch (error) { document.getElementById('flightEditorError').textContent = error.message || '航班未能保存，请重试'; }
+    });
+    document.getElementById('deleteFlightBtn').addEventListener('click', () => {
+      if (!editingFlightId || flightEditorGeneration !== flightWorkspaceGeneration || !confirm('删除这段航班？其他行程不受影响。')) return;
+      const previous = flightState;
+      flightState = flightState.filter(item => item.id !== editingFlightId);
+      try { saveState(); document.getElementById('flightEditorDialog').close(); renderAll(); }
+      catch (_) { flightState = previous; document.getElementById('flightEditorError').textContent = '未能保存删除操作，请重试'; }
+    });
     document.getElementById('flightDetailContent').addEventListener('submit', event => {
       if (event.target.id !== 'flightNoteForm') return;
       event.preventDefault();
@@ -1784,8 +1933,13 @@
     window.JP_CLOUD_SYNC?.mount({
       getSnapshot: () => ({ places, flights: flightState, works: followedWorks, trip, accommodationRevision: ACCOMMODATION_REVISION }),
       applySnapshot: (snapshot, context = {}) => {
-        const editors = ['placeDialog', 'flightDialog', 'tripSettingsDialog'].map(id => document.getElementById(id));
-        if (context.switchingAccount) editors.forEach(editor => { if (editor.open) editor.close(); });
+        const editors = ['placeDialog', 'flightDialog', 'flightEditorDialog', 'tripSettingsDialog'].map(id => document.getElementById(id));
+        if (context.switchingAccount) {
+          flightWorkspaceGeneration++; editingFlightId = null; flightEditorGeneration = null;
+          editors.forEach(editor => { if (editor.open) editor.close(); });
+          document.getElementById('flightEditorForm').reset();
+          document.getElementById('flightDetailContent').replaceChildren();
+        }
         else if (editors.some(editor => editor.open)) throw new Error('请先完成当前编辑，再同步行程');
         const tripJson = JSON.stringify({ places: snapshot.places, flights: snapshot.flights, trip: window.JP_TRIP_DATA.infer({ ...snapshot, flights: updateSavedFlights(snapshot.flights) }), accommodationRevision: snapshot.accommodationRevision || ACCOMMODATION_REVISION });
         const works = JSON.stringify(snapshot.works);
@@ -1796,8 +1950,8 @@
           if (oldWorks === null) localStorage.removeItem(WORKS_KEY); else localStorage.setItem(WORKS_KEY, oldWorks);
           throw error;
         }
-        places = snapshot.places; flightState = updateSavedFlights(snapshot.flights); followedWorks = snapshot.works;
-        trip = window.JP_TRIP_DATA.infer({ ...snapshot, flights: flightState }); DAYS = window.JP_TRIP_DATA.days(trip);
+        places = snapshot.places; flightState = snapshot.flights; followedWorks = snapshot.works;
+        trip = window.JP_TRIP_DATA.infer({ ...snapshot, flights: updateSavedFlights(flightState) }); DAYS = window.JP_TRIP_DATA.days(trip);
         selectedDay = DAYS.includes(selectedDay) ? selectedDay : (DAYS[0] || 'unscheduled');
         setupFormOptions(); refreshTripDates();
         if (pilgrimView.active) closePilgrims();

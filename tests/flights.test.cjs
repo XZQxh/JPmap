@@ -83,3 +83,21 @@ test('opening details selects the requested flight and resets detail scroll with
   c.openFlightDetails('missing');
   assert.match(nodes.flightDialogTitle.textContent, /MM309/);
 });
+
+test('adding a flight preserves the exact legacy records and a failed save restores the previous list', () => {
+  const F = require('../flight-data.js');
+  c.window = { JP_FLIGHT_DATA: F }; c.crypto = require('node:crypto');
+  vm.runInContext('flightState = [{ id: "ho1337", confirmed: false, personalNote: "原备注", extra: { keep: true } }]; let trip = { startDate: "2028-12-30", endDate: "2029-01-03" };', c);
+  const original = JSON.parse(vm.runInContext('JSON.stringify(flightState)', c));
+  c.saveState = () => {};
+  const values = { code: 'AB123', date: '2029-01-01', endDate: '2029-01-01', fromName: '机场甲', toName: '机场乙', fromTime: '10:00', toTime: '12:00', fromUtcOffset: '+08:00', toUtcOffset: '+08:00', confirmed: true };
+  const added = c.storeFlight(values);
+  let list = JSON.parse(vm.runInContext('JSON.stringify(flightState)', c));
+  assert.deepEqual(list[0], original[0]); assert.equal(list.length, 2);
+  assert.notEqual(added.id, 'ho1337');
+  const beforeFailure = list;
+  c.saveState = () => { throw new Error('storage unavailable'); };
+  assert.throws(() => c.storeFlight(values), /storage unavailable/);
+  list = JSON.parse(vm.runInContext('JSON.stringify(flightState)', c));
+  assert.deepEqual(list, beforeFailure);
+});
