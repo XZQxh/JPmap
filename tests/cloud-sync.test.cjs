@@ -59,19 +59,31 @@ test('concurrent versions cannot overwrite a newer itinerary, including duplicat
   assert.equal(await cloud.save(payload('stale'), first.version), null);
   assert.equal((await cloud.load()).payload.places[0].name, 'second');
 });
-test('first connection keeps local edits until an explicit upload; another device can then download and refresh', async t => {
-  const pc = device('cross-device', payload('computer'), t), phone = device('cross-device', payload('phone default'), t);
+test('four users store independent itineraries and custom date ranges in the same database', async () => {
+  for (const name of ['one', 'two', 'three', 'four']) {
+    const trip = { startDate: '2028-12-30', endDate: '2029-01-02' };
+    await transport(`small-group-${name}`).save({ ...payload(name), trip }, 0);
+  }
+  for (const name of ['one', 'two', 'three', 'four']) {
+    const rows = await asUser(`small-group-${name}`, 'SELECT * FROM public.jpmap_trips');
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].payload.places[0].name, name);
+    assert.deepEqual(rows[0].payload.trip, { startDate: '2028-12-30', endDate: '2029-01-02' });
+  }
+});
+test('new accounts start empty, guest edits stay local, and another device downloads the saved account itinerary', async t => {
+  const pc = device('cross-device', payload('guest plan'), t), phone = device('cross-device', payload('another guest'), t);
   await pc.controller.connect('cross-device');
-  assert.equal(pc.controller.state().choose, true);
-  assert.equal(await transport('cross-device').load(), null);
-  await pc.controller.chooseLocal();
+  assert.equal(pc.read().places.length, 0);
+  assert.equal((await transport('cross-device').load()).payload.places.length, 0);
+  pc.edit('computer'); await pc.controller.sync();
   await phone.controller.connect('cross-device');
-  assert.equal(phone.read().places[0].name, 'phone default');
-  await phone.controller.chooseCloud();
   assert.equal(phone.read().places[0].name, 'computer');
   pc.edit('computer changed'); await pc.controller.sync(); await phone.controller.sync();
   assert.equal(phone.read().places[0].name, 'computer changed');
-  assert.ok([...phone.cache.keys()].some(key => key.startsWith('jpmap-backup-')));
+  assert.ok([...phone.cache.keys()].some(key => key.includes(':backup:')));
+  pc.controller.disconnect();
+  assert.equal(pc.read().places[0].name, 'guest plan');
 });
 test('two edited devices report conflict and retain the losing device changes', async t => {
   const pc = device('conflict', payload('initial'), t), phone = device('conflict', payload('default'), t);
@@ -85,10 +97,33 @@ test('two edited devices report conflict and retain the losing device changes', 
   await phone.controller.chooseLocal();
   assert.equal((await transport('conflict').load()).payload.places[0].name, 'new phone');
 });
-test('logging into a different account never uploads the previous account itinerary automatically', async t => {
-  const pc = device('account-a', payload('A itinerary'), t);
-  await pc.controller.connect('account-a'); await pc.controller.chooseLocal(); pc.controller.disconnect();
-  await pc.controller.connect('account-b');
-  assert.equal(pc.controller.state().choose, true);
-  assert.equal(await transport('account-b').load(), null);
+test('one browser switches accounts without copying itineraries, and restores the correct cached account', async t => {
+  let id = 'account-a', data = payload('guest');
+  const cache = new Map(), storage = { getItem: key => cache.get(key) || null, setItem: (key, value) => cache.set(key, value) };
+  const c = createController({ storage, getSnapshot: () => data, applySnapshot: value => { data = value; },
+    transport: { load: () => transport(id).load(), save: (p, v) => transport(id).save(p, v) } });
+  t.after(() => c.disconnect());
+  await c.connect(id); data = payload('A private'); c.changed(); await c.sync();
+  id = 'account-b'; await c.connect(id);
+  assert.equal(data.places.length, 0);
+  assert.equal((await transport(id).load()).payload.places.length, 0);
+  assert.equal((await transport('account-a').load()).payload.places[0].name, 'A private');
+  assert.ok(c.backupPrefixes().every(prefix => !prefix.includes('account-a')));
+  data = payload('B private'); c.changed(); await c.sync();
+  id = 'account-a'; await c.connect(id);
+  assert.equal(data.places[0].name, 'A private');
+  assert.equal((await transport('account-b').load()).payload.places[0].name, 'B private');
+});
+test('existing owner cache and cloud data survive the workspace migration', async t => {
+  const id = 'existing-owner', dataCloud = payload('cloud plan');
+  const row = await transport(id).save(dataCloud, 0);
+  const cache = new Map([['jpmap-cloud-state-v1:test', JSON.stringify({ owner: id, version: Number(row.version), dirty: false })]]);
+  let data = payload('cloud plan');
+  const c = createController({ storage: { getItem: key => cache.get(key) || null, setItem: (key, value) => cache.set(key, value) },
+    transport: transport(id), getSnapshot: () => data, applySnapshot: value => { data = value; } });
+  t.after(() => c.disconnect());
+  assert.equal(data.places.length, 0);
+  await c.connect(id);
+  assert.equal(data.places[0].name, 'cloud plan');
+  assert.equal((await transport(id).load()).version, row.version);
 });

@@ -16,14 +16,15 @@ test('forecast boundaries use Japan dates: today through day 15, no historical s
   assert.equal(W.forecastRange('2027-02-18', Date.parse('2026-11-22T22:00:00+08:00')).opens, '2027-02-03');
   assert.equal(W.japanTime(Date.parse('2027-02-09T15:00:00Z')), '2027-02-10T00:00');
 });
-test('city forecasts follow the itinerary, including all three transfer cities and remote excursions', () => {
-  assert.deepEqual(W.locationsForDay('2027-02-12').map(x => x.name), ['大阪']);
-  assert.deepEqual(W.locationsForDay('2027-02-16').map(x => x.name), ['京都']);
-  assert.deepEqual(W.locationsForDay('2027-02-17').map(x => x.name), ['京都', '大阪', '东京']);
-  const places = [{ name: '河口湖', date: '2027-02-18', ...W.FUJI_SPOTS[0] }, { name: '东京站', date: '2027-02-18', lat: 35.68, lng: 139.76 }];
-  assert.deepEqual(W.locationsForDay('2027-02-18', places).map(x => x.name), ['东京', '河口湖']);
+test('weather locations follow user places on arbitrary dates without injecting the old trip cities', () => {
+  assert.deepEqual(W.locationsForDay('2027-02-12'), []);
+  const date = '2028-04-10';
+  const places = [{ name: '河口湖', date, ...W.FUJI_SPOTS[0] }, { name: '东京站', date, lat: 35.68, lng: 139.76 }, { name: '邻近东京地点', date, lat: 35.69, lng: 139.77 }];
+  assert.deepEqual(W.locationsForDay(date, places).map(x => x.name), ['河口湖', '东京站']);
   assert.deepEqual(W.locationsForDay('unscheduled', places), []);
+  assert.deepEqual(W.locationsForDay('2028-04-11', places), []);
 });
+
 test('request explicitly uses Tokyo timezone and all required weather variables', () => {
   const url = new URL(W.forecastUrl(W.FUJI_SPOTS[0]));
   assert.equal(url.searchParams.get('timezone'), 'Asia/Tokyo');

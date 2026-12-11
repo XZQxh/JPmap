@@ -29,7 +29,7 @@ function query(source = controller) {
     if (!elements.has(id)) { const node = element(); node.id = id; elements.set(id, node); } return elements.get(id);
   } };
   const window = { JP_WEATHER: W };
-  const context = vm.createContext({ window, document, places: [], selectedDay: '2027-02-15', weatherPanel: null,
+  const context = vm.createContext({ window, document, places: Array.from({ length: 11 }, (_, i) => ({ name: '测试行程地点', date: W.addDays('2027-02-12', i), lat: 35, lng: 139 })), selectedDay: '2027-02-15', weatherPanel: null,
     DAYS: Array.from({ length: 11 }, (_, offset) => W.addDays('2027-02-12', offset)),
     Date: { now: () => Date.parse('2026-11-26T12:00:00Z') },
     dateLabel: date => date, closeSearchMenus() {}, setMobileMapOptionsOpen() {}, setInterval() {} });

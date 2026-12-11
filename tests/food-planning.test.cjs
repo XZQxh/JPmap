@@ -8,8 +8,8 @@ const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const appLinks = require('../app-links.js');
 const restaurant = { id: 'restaurant', name: '用餐计划', category: 'food', meal: 'lunch', date: '2027-02-13', lat: 35, lng: 139, bookingProvider: 'Tabelog', bookingUrl: 'https://tabelog.com/tokyo/A1301/A130101/13002526/' };
 function helpers() {
-  const c = vm.createContext({ URL, places: [], escapeHtml: text => String(text), selectedDay: '2027-02-13', activeFilter: 'food' });
-  for (const [start, end] of [['    const CATS =', '    const DAY_INFO ='], ['    function googleDirections(', '    function saveState('], ['    function dateLabel(', '    function dayNumber('], ['    function isPlaceOnDay(', '    function getFlight('], ['    function visiblePlaces(', '    function flightCard('], ['    function placeRow(', '    function renderContent(']]) vm.runInContext(script.slice(script.indexOf(start), script.indexOf(end)), c);
+  const c = vm.createContext({ URL, places: [], escapeHtml: text => String(text), selectedDay: '2027-02-13', activeFilter: 'food', DAYS: ['2027-02-13', '2027-02-14'] });
+  for (const [start, end] of [['    const CATS =', '    const FLIGHTS ='], ['    function googleDirections(', '    function saveState('], ['    function dateLabel(', '    function dayNumber('], ['    function isPlaceOnDay(', '    function getFlight('], ['    function visiblePlaces(', '    function flightCard('], ['    function placeRow(', '    function renderContent(']]) vm.runInContext(script.slice(script.indexOf(start), script.indexOf(end)), c);
   return c;
 }
 test('lunch and dinner cards have dining icons and platform buttons; ordinary places have no meal marker', () => {

@@ -1,8 +1,9 @@
 (function (root) {
   'use strict';
-  function createPanel({ host, getDay, getPlaces, getView = () => 'all', isActive = () => true, client = root.JP_WEATHER.createClient(), now = Date.now }) {
+  function createPanel({ host, getDay, getPlaces, getView = () => 'all', getDays = () => root.JP_WEATHER.FUJI_DAYS, isActive = () => true, client = root.JP_WEATHER.createClient(), now = Date.now }) {
     const W = root.JP_WEATHER;
-    let spot = W.FUJI_SPOTS[0], previousDay, viewDate = W.FUJI_DAYS[0];
+    const candidateDays = () => getDays().filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date));
+    let spot = W.FUJI_SPOTS[0], previousDay, viewDate = candidateDays()[0] || getDay();
     const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
     const shortDate = date => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
     const unit = (value, suffix, round = true) => Number.isFinite(value) ? `${round ? Math.round(value) : value}${suffix}` : '—';
@@ -31,11 +32,11 @@
       return current(state) ? W.bestFujiWindow(state.data, date, now()) : null;
     }
     function fujiCard() {
-      const state = client.read(spot), values = W.FUJI_DAYS.map(date => ({ date, result: fujiResult(date) }));
+      const state = client.read(spot), values = candidateDays().map(date => ({ date, result: fujiResult(date) }));
       const available = values.filter(item => item.result).sort((a, b) => b.result.score - a.result.score);
       const best = available[0], selected = fujiResult(viewDate), r = range(viewDate);
-      const anyInRange = W.FUJI_DAYS.some(date => range(date).status === 'available');
-      let recommendation = `2/18–2/21 择一天去看山`;
+      const anyInRange = candidateDays().some(date => range(date).status === 'available');
+      let recommendation = `比较行程内的见山条件`;
       if (best) recommendation = best.result.grade === 'good' ? `较佳候选 ${shortDate(best.date)} · ${best.result.start}–${best.result.end}` : `已覆盖日期暂无明显好窗口${best.result.grade === 'fair' ? ` · ${shortDate(best.date)} 可备选` : ''}`;
       let message = r.status !== 'available' ? pendingText(viewDate) : state.status === 'error' ? escape(state.error) :
         state.status === 'ready' && !state.stale ? '该日白天三小时连续数据不足，暂不评分' : '正在读取云量、能见度与降水…';
@@ -46,7 +47,7 @@
         <label class="fuji-location">观景方向<select data-fuji-spot aria-label="富士山观景地点">${W.FUJI_SPOTS.map(item => `<option value="${item.id}" ${spot.id === item.id ? 'selected' : ''}>${item.name}</option>`).join('')}</select></label>
         ${selected ? `<div class="fuji-scene"><div class="fuji-scene-caption"><strong>${selected.score}<small> / 100 参考分</small></strong><span>${labels[selected.grade]} · ${escape(spot.name)}方向</span></div></div>` : ''}
         <p class="fuji-recommendation">${recommendation}</p>
-        <p class="weather-meta">${best ? `已覆盖 ${available.length}/4 个候选日 · ${range(best.date).text}` : '未来 16 天（含今天） · 远期仅看趋势'} · 2/17 转场、2/22 返程不参与推荐</p>
+        <p class="weather-meta">${best ? `已覆盖 ${available.length}/${candidateDays().length} 个候选日 · ${range(best.date).text}` : '未来 16 天（含今天） · 远期仅看趋势'}</p>
         <div class="fuji-days" role="group" aria-label="富士山候选日期">${values.map(({ date, result }) => `<button type="button" class="fuji-day ${result?.grade || 'waiting'} ${date === viewDate ? 'selected' : ''}" data-fuji-date="${date}" aria-pressed="${date === viewDate}"><strong>${shortDate(date)}</strong><span>${result ? labels[result.grade] : range(date).status === 'available' ? state.status === 'error' ? '加载失败' : state.status === 'ready' ? '数据不足' : '加载中' : range(date).text}</span><b>${result ? `${result.score} 分` : '—'}</b><i class="fuji-meter"><i style="width:${result ? result.score : 0}%"></i></i></button>`).join('')}</div>
         <p class="fuji-window" role="status">${message}</p>
         ${selected ? `<div class="fuji-metrics"><span>总云量<b>${unit(selected.cloud, '%')}</b></span><span>低云量<b>${unit(selected.low, '%')}</b></span><span>能见度 ≥<b>${unit(selected.visibility / 1000, ' km')}</b></span><span>降水概率 ≤<b>${unit(selected.rain, '%')}</b></span></div><p class="weather-meta">云量为时段均值；能见度取最低值，降水概率取最高值。</p>` : ''}
@@ -67,15 +68,17 @@
     function showFuji() { return getView() === 'fuji' || (getView() === 'all' && W.TOKYO_DAYS.includes(getDay())); }
     function visibleLocations() {
       const date = getDay(), locations = getView() !== 'fuji' && range(date).status === 'available' ? W.locationsForDay(date, getPlaces()) : [];
-      if (showFuji() && W.FUJI_DAYS.some(item => range(item).status === 'available')) locations.push(spot);
+      if (showFuji() && candidateDays().some(item => range(item).status === 'available')) locations.push(spot);
       return locations;
     }
     function render({ refresh = false } = {}) {
       // A closed query dialog does no work, including after a late network response.
       if (!isActive()) return;
       const date = getDay(), locations = W.locationsForDay(date, getPlaces());
-      if (!locations.length && getView() !== 'fuji') { host.hidden = true; return; }
-      if (previousDay !== date && W.FUJI_DAYS.includes(date)) viewDate = date;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { host.hidden = true; return; }
+      if (!candidateDays().includes(viewDate)) viewDate = candidateDays()[0] || date;
+      if (!locations.length && getView() !== 'fuji') { host.hidden = false; host.innerHTML = '<p class="weather-muted">当天还没有已定位的地点，添加地点后即可查看当地天气。</p>'; return; }
+      if (previousDay !== date && candidateDays().includes(date)) viewDate = date;
       previousDay = date;
       // Start requests before building the view so loading and retry buttons reflect actual state.
       loadLocations(visibleLocations(), refresh);

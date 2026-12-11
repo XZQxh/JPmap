@@ -7,10 +7,8 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const helpers = script.slice(script.indexOf('    function googleDirections('), script.indexOf('    function saveState('));
 const context = vm.createContext({ URL, places: [], escapeHtml: text => String(text) });
-vm.runInContext(script.slice(script.indexOf('    const starterPlaces = ['), script.indexOf('    const STORE_KEY =')), context);
-vm.runInContext(script.slice(script.indexOf('    const ACCOMMODATION_REVISION ='), script.indexOf('    places = updateSavedStays(')), context);
 vm.runInContext(helpers, context);
-vm.runInContext(script.slice(script.indexOf('    const CATS ='), script.indexOf('    const DAY_INFO =')), context);
+vm.runInContext(script.slice(script.indexOf('    const CATS ='), script.indexOf('    const FLIGHTS =')), context);
 vm.runInContext(script.slice(script.indexOf('    function dateLabel('), script.indexOf('    function dayNumber(')), context);
 vm.runInContext(script.slice(script.indexOf('    function placeRow('), script.indexOf('    function renderContent(')), context);
 
@@ -31,53 +29,25 @@ test('airport terminal queries survive URL encoding', () => {
   assert.equal(context.airportQuery('NRT', 'T1'), '成田国際空港 第1ターミナル');
   assert.equal(context.airportQuery('NRT', 'T2'), '成田国際空港 第2ターミナル');
 });
-test('complete accommodation address takes precedence over approximate map coordinates', () => {
-  const stays = vm.runInContext('starterPlaces.filter(place => place.category === "stay")', context);
-  for (const stay of stays.filter(place => place.locationAccuracy === 'area')) {
+const stays = [
+  { id: 'stay-osaka', name: '自选住宿一', category: 'stay', lat: 34.66, lng: 135.5, address: '大阪市 示例地址一', bookingProvider: 'Airbnb', bookingUrl: 'https://www.airbnb.com/rooms/123', locationAccuracy: 'area' },
+  { id: 'stay-kyoto', name: '自选住宿二', category: 'stay', lat: 35.01, lng: 135.76, address: '京都市 示例地址二', bookingProvider: '携程', bookingUrl: 'https://www.ctrip.com/', locationAccuracy: 'area' },
+  { id: 'stay-tokyo', name: '自选住宿三', category: 'stay', lat: 35.7, lng: 139.7, address: '东京都 示例地址三', bookingProvider: 'Airbnb', bookingUrl: 'https://www.airbnb.com/rooms/456', locationAccuracy: 'area' }
+];
+context.places = stays;
+test('saved accommodation addresses take precedence over approximate map coordinates', () => {
+  for (const stay of stays) {
     assert.equal(new URL(context.googleDirections(stay)).searchParams.get('destination'), stay.address);
     assert.equal(new URL(context.googlePlaceUrl(stay)).searchParams.get('query'), stay.address);
   }
-  assert.match(stays[0].address, /大国3丁目4-16/);
-  assert.match(stays[2].address, /中里2丁目25-6 M東京/);
 });
-test('stay migration preserves itinerary changes and notes and does not restore deleted places', () => {
-  const old = [{ id: 'stay-osaka', name: '大阪难波住宿区', date: '2027-02-13', note: '我的入住备注', lat: 34.66, lng: 135.50 }, { id: 'custom', name: '自建地点' }];
-  const migrated = context.updateSavedStays(old, 0);
-  assert.equal(migrated.length, 2);
-  assert.equal(migrated[0].date, '2027-02-13');
-  assert.equal(migrated[0].note, '我的入住备注');
-  assert.equal(migrated[0].lat, 34.6561666667);
-  assert.match(migrated[0].address, /大国3丁目4-16/);
-  assert.equal(migrated[1], old[1]);
-  assert.equal(context.updateSavedStays(migrated, 3), migrated);
-});
-test('Osaka coordinates match the supplied DMS point and replace an existing revision-2 placeholder', () => {
-  const osaka = vm.runInContext('starterPlaces.find(place => place.id === "stay-osaka")', context);
-  assert.ok(Math.abs(osaka.lat - (34 + 39 / 60 + 22.2 / 3600)) < 1e-9);
-  assert.ok(Math.abs(osaka.lng - (135 + 29 / 60 + 37.1 / 3600)) < 1e-9);
-  const editedKyoto = { id: 'stay-kyoto', name: '自定义名称', address: '自定义地址', lat: 35, lng: 135 };
-  const migrated = context.updateSavedStays([{ ...osaka, lat: 34.6672, lng: 135.5013, locationAccuracy: 'area', date: '2027-02-13', note: '保留入住备注' }, editedKyoto], 2);
-  assert.equal(migrated[0].lat, osaka.lat);
-  assert.equal(migrated[0].lng, osaka.lng);
-  assert.equal(migrated[0].date, '2027-02-13');
-  assert.equal(migrated[0].note, '保留入住备注');
-  assert.equal(migrated[1], editedKyoto);
-  const expected = `${osaka.lat},${osaka.lng}`;
-  assert.equal(new URL(context.googlePlaceUrl(osaka)).searchParams.get('query'), expected);
-  assert.equal(new URL(context.googleDirections(osaka)).searchParams.get('destination'), expected);
-});
-test('booking links map to the two supplied Airbnb trips and the Ctrip homepage', () => {
-  const stays = vm.runInContext('starterPlaces.filter(place => place.category === "stay")', context);
-  assert.equal(stays[0].bookingUrl, 'https://zh.airbnb.com/trips/v1/1812361153230921042');
-  assert.equal(stays[2].bookingUrl, 'https://zh.airbnb.com/trips/v1/1813096266996752260');
-  assert.equal(stays[1].bookingProvider, '携程');
-  assert.equal(stays[1].bookingUrl, 'https://www.ctrip.com/');
+test('saved booking links retain the selected platform and reject unsafe URLs', () => {
   assert.match(context.stayDetails(stays[0]), /查看 Airbnb 行程/);
   assert.match(context.stayDetails(stays[1]), /打开携程/);
   assert.equal(context.safeBookingUrl('javascript:alert(1)'), '');
 });
+
 test('each place card has exactly one Google place-details link and no direct navigation link', () => {
-  const stays = vm.runInContext('starterPlaces.filter(place => place.category === "stay")', context);
   const sampleSight = { id: 'sight', name: '巡礼点', category: 'anime', lat: 35.66, lng: 139.67, date: null };
   for (const place of [...stays, sampleSight]) {
     const card = context.placeRow(place, 0, 1);
@@ -97,15 +67,15 @@ test('application icons are bundled image files', () => {
   }
 });
 test('airport connections use exact saved addresses in both directions', () => {
-  context.places = [];
+  context.places = stays;
   const arrival = context.flightConnections({ id: 'ho1337' });
   const href = arrival.match(/href="([^"]+)"/)[1];
-  assert.equal(new URL(href).searchParams.get('destination'), '34.6561666667,135.4936388889');
+  assert.equal(new URL(href).searchParams.get('destination'), stays[0].address);
   const returning = context.flightConnections({ id: 'ho1380' });
-  assert.match(new URL(returning.match(/href="([^"]+)"/)[1]).searchParams.get('origin'), /中里2丁目25-6/);
+  assert.match(new URL(returning.match(/href="([^"]+)"/)[1]).searchParams.get('origin'), /示例地址三/);
 });
 test('flight connection links follow edited accommodation coordinates', () => {
-  context.places = [{ id: 'stay-osaka', lat: 34.669, lng: 135.502 }];
+  context.places = [{ ...stays[0], address: '', lat: 34.669, lng: 135.502 }, stays[1], stays[2]];
   const card = context.flightConnections({ id: 'ho1337' });
   assert.match(card, /destination=34\.669%2C135\.502/);
   assert.match(card, /target="_blank" rel="noopener noreferrer"/);

@@ -47,6 +47,7 @@ async function assertRestored(page, before, state) {
       const mobile = mode === 'mobile';
       const context = await browser.newContext({ viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 1000 }, isMobile: mobile, hasTouch: mobile });
       await context.route('**/favicon.ico', route => route.fulfill({ status: 204, body: '' }));
+      await context.addInitScript(() => localStorage.setItem('jpmap-prototype-v1', JSON.stringify({ places: [{ id: 'osaka', name: '大阪', category: 'sight', date: '2027-02-13', lat: 34.68, lng: 135.52 }, { id: 'tokyo', name: '东京', category: 'sight', date: '2027-02-18', lat: 35.68, lng: 139.76 }], flights: [], trip: { startDate: '2027-02-12', endDate: '2027-02-22' }, accommodationRevision: 3 })));
       // Exercise date selection from the search UI without sending coordinates or queries to nearby services.
       // These fixtures cover UI transitions only; they do not validate the external search services.
       await context.route('https://nearca.de/**', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"shops":[]}' }));

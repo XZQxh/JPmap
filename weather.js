@@ -28,10 +28,8 @@
     return 12742 * Math.asin(Math.min(1, Math.sqrt(Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2)));
   }
   function locationsForDay(date, places = []) {
-    if (!/^2027-02-(1[2-9]|2[0-2])$/.test(date)) return [];
-    const cities = date === '2027-02-17' ? [CITIES.kyoto, CITIES.osaka, CITIES.tokyo] :
-      [date < '2027-02-14' ? CITIES.osaka : date < '2027-02-17' ? CITIES.kyoto : CITIES.tokyo];
-    const result = [...cities];
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return [];
+    const result = [];
     // Nearby stops share the city forecast; excursions use their own coordinates.
     for (const place of places) {
       if (!place.date || !(place.date <= date && date <= (place.endDate || place.date))) continue;

@@ -11,7 +11,7 @@
       document.documentElement.dataset.theme = ['ocean', 'sakura', 'wisteria', 'forest'].includes(theme) ? theme : 'ocean';
     } catch (_) { document.documentElement.dataset.theme = 'ocean'; }
   </script>
-  <title>日本旅行地图 · 2027</title>
+  <title>日本旅行地图</title>
   <link rel="icon" href="assets/favicon.ico" sizes="16x16 32x32 48x48" type="image/x-icon">
   <link rel="icon" href="assets/japan-map.svg" sizes="any" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" sizes="180x180">
@@ -440,9 +440,9 @@
     <header class="topbar">
       <div class="brand">
         <img class="brand-icon" src="assets/japan-map.svg" width="46" height="46" alt="" aria-hidden="true">
-        <div><h1>日本旅行地图</h1><p>关西 · 东京</p></div>
+        <div><h1>日本旅行地图</h1><p>规划你的日本旅行</p></div>
       </div>
-      <div class="trip-meta"><span class="trip-badge"><strong>2027.02.12</strong> — <strong>02.22</strong></span><button type="button" class="theme-button" id="themeBtn" aria-haspopup="dialog" aria-controls="themeDialog" aria-label="主题切换"><span class="theme-dot" aria-hidden="true"></span><span class="theme-button-label">主题切换</span></button></div>
+      <div class="trip-meta"><span class="trip-badge"><button type="button" id="tripDatesBtn" class="trip-dates-button">设置行程日期</button></span><button type="button" class="theme-button" id="themeBtn" aria-haspopup="dialog" aria-controls="themeDialog" aria-label="主题切换"><span class="theme-dot" aria-hidden="true"></span><span class="theme-button-label">主题切换</span></button></div>
     </header>
 
     <nav class="datebar" id="datebar" aria-label="选择行程日期"></nav>
@@ -474,7 +474,7 @@
         <div id="map" aria-label="旅行地图"></div>
         <div class="map-top">
           <div class="map-date-picker">
-            <button class="map-label" id="mapDateBtn" type="button" aria-expanded="false" aria-controls="mapDateOptions" title="切换行程日期" disabled><small id="map-kicker">行程地图</small><strong id="map-heading">大阪 · 难波</strong><svg class="ui-icon map-date-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-chevron-down"></use></svg></button>
+            <button class="map-label" id="mapDateBtn" type="button" aria-expanded="false" aria-controls="mapDateOptions" title="切换行程日期" disabled><small id="map-kicker">行程地图</small><strong id="map-heading">日本旅行地图</strong><svg class="ui-icon map-date-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-chevron-down"></use></svg></button>
             <div class="map-date-options" id="mapDateOptions" role="group" aria-label="选择地图行程日期" hidden></div>
           </div>
           <div class="map-top-actions">
@@ -494,7 +494,7 @@
         <div class="side-details" id="tripPanelDetails">
         <div class="side-head">
           <div class="eyebrow" id="dayLabel">2/12 周五</div>
-          <div class="side-title-row"><h2 class="side-title" id="dayTitle">大阪 · 抵达日</h2><span class="weather-note" id="daySubtitle">HO1337 · 已订</span></div>
+          <div class="side-title-row"><h2 class="side-title" id="dayTitle">我的收藏</h2><span class="weather-note" id="daySubtitle"></span></div>
         </div>
         <div class="filter-row" id="filters" aria-label="地点类别筛选"></div>
         <div class="content-scroll">
@@ -574,7 +574,7 @@
         <p class="place-search-map-message" id="placeSearchMapMessage" hidden>候选地图加载失败，仍可从下方列表选择地址。</p>
         <div class="place-search-results" id="placeSearchResults" role="group" aria-label="候选地址" aria-busy="false"></div>
         <p class="place-search-source">日本地点搜索 · <a href="https://photon.komoot.io/" target="_blank" rel="noopener noreferrer">Photon</a> / <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>。搜索时发送名称与参考位置；地址可修改。</p>
-        <label class="field"><span>完整地址</span><input name="address" maxlength="240" placeholder="例如：東京都北区中里2丁目25-6 M東京"></label>
+        <label class="field"><span>完整地址</span><input name="address" maxlength="240" placeholder="填写地点的完整地址"></label>
         <div class="field-row">
           <label class="field"><span>类别</span><select name="category" id="categorySelect"></select></label>
           <label class="field"><span>安排日期</span><select name="date" id="dateSelect"></select></label>
@@ -596,14 +596,27 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <link rel="stylesheet" href="cloud-sync.css">
+  <dialog id="tripSettingsDialog" class="cloud-dialog" aria-labelledby="tripSettingsTitle">
+    <form id="tripSettingsForm">
+      <div class="cloud-heading"><h2 id="tripSettingsTitle">行程日期</h2><button type="button" class="close-btn" id="closeTripSettingsBtn" aria-label="关闭行程日期">×</button></div>
+      <label>出发日期<input name="startDate" type="date" required></label>
+      <label>结束日期<input name="endDate" type="date" required></label>
+      <p>修改范围不会删除地点，范围外的安排可在“未排期”中调整。</p>
+      <p id="tripSettingsError" role="status"></p>
+      <div class="cloud-actions"><button class="button primary" type="submit">保存日期</button></div>
+    </form>
+  </dialog>
   <dialog id="cloudDialog" class="cloud-dialog" aria-labelledby="cloudTitle">
     <div class="cloud-heading"><h2 id="cloudTitle">行程同步</h2><button type="button" class="close-btn" id="closeCloudBtn" aria-label="关闭同步"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg></button></div>
     <p class="cloud-status" id="cloudStatus" role="status">未登录 · 仅保存在本机</p>
+    <div class="cloud-auth-tabs" id="cloudAuthTabs" role="tablist" aria-label="账号操作"><button type="button" class="button secondary" id="cloudLoginTab" role="tab" aria-selected="true">登录</button><button type="button" class="button secondary" id="cloudSignupTab" role="tab" aria-selected="false">注册</button></div>
+    <p id="cloudAccountLabel" hidden></p>
     <form id="cloudLoginForm">
       <label>邮箱<input name="account" type="email" autocomplete="username" required maxlength="254"></label>
       <label>密码<input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
-      <div class="cloud-actions"><button class="button primary" type="submit">登录</button></div>
-      <p>电脑和手机使用同一个邮箱账号登录。</p>
+      <label id="cloudPasswordConfirmField" hidden>确认密码<input name="passwordConfirm" type="password" autocomplete="new-password" maxlength="256"></label>
+      <div class="cloud-actions"><button class="button primary" type="submit" id="cloudAuthSubmit">登录</button></div>
+      <p id="cloudAuthHint">电脑和手机使用同一个邮箱账号登录。</p>
     </form>
     <div id="cloudSignedIn" hidden><div class="cloud-actions"><button type="button" class="button" id="cloudRefreshBtn" data-cloud-action>立即同步</button><button type="button" class="button secondary" id="cloudLogoutBtn" data-cloud-action>退出登录</button></div></div>
     <div id="cloudChoices" hidden><p>请选择要保留的行程。替换前会在当前浏览器自动保存备份。</p><div class="cloud-actions"><button type="button" class="button" id="cloudUseRemoteBtn" data-cloud-action>使用云端行程</button><button type="button" class="button secondary" id="cloudUseLocalBtn" data-cloud-action>上传本机行程</button></div></div>
@@ -612,6 +625,7 @@
     <details id="cloudBackups"><summary>替换前的自动备份</summary><label>选择备份<select id="cloudBackupSelect"></select></label><div class="cloud-actions"><button type="button" class="button secondary" id="cloudRestoreBtn">恢复到本机</button></div></details>
   </dialog>
   <script src="supabase-config.js"></script>
+  <script src="trip-data.js"></script>
   <script src="cloud-sync.js"></script>
   <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js" crossorigin=""></script>
   <script src="map-style.js"></script>
@@ -626,10 +640,7 @@
   <script src="itinerary-sort.js?v=20261126-1"></script>
   <script>
     window.JP_APP_LINKS?.bind(document, window);
-    const DAYS = Array.from({ length: 11 }, (_, i) => {
-      const d = new Date(Date.UTC(2027, 1, 12 + i));
-      return d.toISOString().slice(0, 10);
-    });
+    let DAYS = [];
     const CATS = {
       stay: { label: '住宿', icon: '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-bed-double"></use></svg>', color: '#557565', soft: '#e8f0eb' },
       food: { label: '餐饮', icon: '<img class="app-icon" src="assets/dining.svg" alt="" aria-hidden="true">', color: '#b56632', soft: '#fff0e5' },
@@ -639,19 +650,7 @@
       maimai: { label: 'maimai DX', icon: '<img class="maimai-icon" src="assets/maimai.ico" alt="" aria-hidden="true">', color: '#3e8ea0', soft: '#e5f2f3' },
       flight: { label: '机场', icon: '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-plane"></use></svg>', color: '#596b7b', soft: '#e9edf1' }
     };
-    const DAY_INFO = {
-      '2027-02-12': ['大阪 · 抵达日', 'HO1337 · 20:55 抵达关西'],
-      '2027-02-13': ['大阪', 'Airbnb · 大国町 · 第 2 晚'],
-      '2027-02-14': ['京都', '入住 Hearton Hotel Kyoto'],
-      '2027-02-15': ['京都', '京都住宿 · 第 2 晚'],
-      '2027-02-16': ['京都', '京都住宿 · 第 3 晚'],
-      '2027-02-17': ['大阪 → 东京 · 转场日', 'MM309 · KIX → NRT'],
-      '2027-02-18': ['东京', '住宿：驹込附近'],
-      '2027-02-19': ['东京', '住宿：驹込附近'],
-      '2027-02-20': ['东京', '住宿：驹込附近'],
-      '2027-02-21': ['东京', '东京住宿 · 第 5 晚'],
-      '2027-02-22': ['东京 · 返程日', 'HO1380 · 13:15 起飞']
-    };
+    // Expand legacy saved flight IDs only; no flights are added to a new itinerary.
     const FLIGHTS = [
       { id: 'ho1337', date: '2027-02-12', airline: '吉祥航空', code: 'HO1337', from: 'PVG', fromName: '上海浦东', fromTerminal: 'T2', fromTime: '17:50', to: 'KIX', toName: '大阪关西', toTerminal: 'T1', toTime: '20:55', duration: '2h 05m', aircraft: '波音 787-9', meal: '有餐食', confirmed: true, note: '当地时间 · 抵达后前往大国町 Airbnb' },
       { id: 'mm309', date: '2027-02-17', airline: 'Peach 日本乐桃航空', code: 'MM309', from: 'KIX', fromName: '大阪关西', fromTerminal: 'T2', fromTime: '15:00', to: 'NRT', toName: '东京成田', toTerminal: 'T1', toTime: '16:25', duration: '1h 25m', aircraft: '空客 A320-NEO', meal: '无餐食', confirmed: true, note: '当地时间 · 京都退房后前往 KIX，到达后去驹込附近住宿' },
@@ -660,50 +659,18 @@
     const airportCoords = {
       PVG: [31.1443, 121.8083], KIX: [34.4347, 135.2440], NRT: [35.7720, 140.3929]
     };
-    const starterPlaces = [
-      { id: 'stay-osaka', name: '大阪 Airbnb · 大国町', category: 'stay', lat: 34.6561666667, lng: 135.4936388889, date: '2027-02-12', endDate: '2027-02-13', address: '〒556-0014 大阪府大阪市浪速区大国3丁目4-16', bookingProvider: 'Airbnb', bookingUrl: 'https://zh.airbnb.com/trips/v1/1812361153230921042', locationAccuracy: 'user-provided', note: '住宿 2 晚，Airbnb 已订。位置按你提供的坐标标注；具体入住方式和入口以房东消息为准。' },
-      { id: 'stay-kyoto', name: 'Hearton Hotel Kyoto', category: 'stay', lat: 35.0107, lng: 135.7590, date: '2027-02-14', endDate: '2027-02-16', address: '〒604-0836 京都市中京区東洞院通御池上ル船屋町405 ハートンホテル京都', bookingProvider: '携程', bookingUrl: 'https://www.ctrip.com/', locationAccuracy: 'area', note: '京都住宿 3 晚，携程预订。具体入住信息待补。' },
-      { id: 'stay-tokyo', name: '东京 Airbnb · M東京', category: 'stay', lat: 35.7364, lng: 139.7460, date: '2027-02-17', endDate: '2027-02-21', address: '〒114-0015 東京都北区中里2丁目25-6 M東京', bookingProvider: 'Airbnb', bookingUrl: 'https://zh.airbnb.com/trips/v1/1813096266996752260', locationAccuracy: 'area', note: '东京住宿 5 晚，Airbnb 已订。具体入住方式以房东消息为准。' },
-      { id: 'pilgrimage-uji', name: '宇治 ·《吹响吧！上低音号》', category: 'anime', lat: 34.8840, lng: 135.7990, date: null, note: '巡礼区域已记下；具体地点和日期待安排。' },
-      { id: 'pilgrimage-toyosato', name: '丰乡 ·《轻音少女》', category: 'anime', lat: 35.1960, lng: 136.2300, date: null, note: '巡礼区域已记下；具体地点和日期待安排。' },
-      { id: 'pilgrimage-ikebukuro', name: '池袋 · BanG Dream!/MyGO!!!!!', category: 'anime', lat: 35.7295, lng: 139.7109, date: null, note: '巡礼区域已记下；具体地点和日期待安排。' },
-      { id: 'pilgrimage-shimokita', name: '下北泽 ·《孤独摇滚！》', category: 'anime', lat: 35.6610, lng: 139.6680, date: null, note: '巡礼区域已记下；具体地点和日期待安排。' }
-    ];
     const STORE_KEY = 'jpmap-prototype-v1';
     let saved;
     try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (_) { saved = null; }
-    let places = Array.isArray(saved?.places) ? saved.places : starterPlaces.map(p => ({ ...p }));
+    let places = Array.isArray(saved?.places) ? saved.places : [];
     const ACCOMMODATION_REVISION = 3;
-    // Enrich existing saved stays once, retaining itinerary order, dates and personal notes.
-    function updateSavedStays(list, revision) {
-      if (revision >= ACCOMMODATION_REVISION) return list;
-      return list.map(place => {
-        const updated = starterPlaces.find(seed => seed.id === place.id && seed.category === 'stay');
-        if (!updated) return place;
-        const oldNotes = ['住宿 2 晚；具体酒店地址待补。', '京都住宿 3 晚；具体入住信息待补。', '东京住宿 5 晚；具体酒店地址待补。'];
-        let result = revision < 2 ? { ...place, name: updated.name, address: updated.address,
-          bookingProvider: updated.bookingProvider, bookingUrl: place.bookingUrl || updated.bookingUrl,
-          locationAccuracy: place.locationAccuracy || 'area',
-          note: !place.note || oldNotes.includes(place.note) ? updated.note : place.note } : place;
-        if (place.id === 'stay-osaka') {
-          const oldOsakaNote = '住宿 2 晚，Airbnb 已订。用户提供的建筑标注：コミュニケーションフィールドだいこく温泉。具体入住方式以房东消息为准。';
-          result = { ...result, lat: updated.lat, lng: updated.lng, address: updated.address,
-            locationAccuracy: updated.locationAccuracy,
-            note: result.note === oldOsakaNote ? updated.note : result.note };
-        }
-        return result;
-      });
-    }
-    places = updateSavedStays(places, saved?.accommodationRevision || 0);
     function updateSavedFlights(list) {
-      const previous = Array.isArray(list) ? list : [];
-      return FLIGHTS.map(flight => ({ ...previous.find(item => item.id === flight.id), id: flight.id, confirmed: flight.confirmed }));
+      return (Array.isArray(list) ? list : []).map(flight => ({ ...FLIGHTS.find(item => item.id === flight.id), ...flight }));
     }
     let flightState = updateSavedFlights(saved?.flights);
-    if (saved && ((saved.accommodationRevision || 0) < ACCOMMODATION_REVISION || JSON.stringify(saved.flights) !== JSON.stringify(flightState))) {
-      try { saveState(); } catch (_) { /* Updated itinerary still works for this session if storage is full. */ }
-    }
-    let selectedDay = '2027-02-12';
+    let trip = window.JP_TRIP_DATA.infer(saved ? { ...saved, flights: flightState } : null);
+    DAYS = window.JP_TRIP_DATA.days(trip);
+    let selectedDay = DAYS[0] || 'unscheduled';
     let weatherPanel = null;
     let activeFilter = 'all';
     let editorCoords = null;
@@ -732,7 +699,7 @@
       const saved = JSON.parse(localStorage.getItem(WORKS_KEY));
       followedWorks = Array.isArray(saved) ? [...new Map(saved.filter(work => pilgrimage?.workId(work.id)).map(work => [Number(work.id), { id: Number(work.id), name: String(work.name || `作品 ${work.id}`), enabled: work.enabled !== false }])).values()].slice(0, 20) : null;
     } catch (_) {}
-    followedWorks ||= (pilgrimage?.DEFAULT_WORKS || []).map(work => ({ ...work, enabled: true }));
+    followedWorks ||= [];
     let pilgrimJob = 0, pilgrimController = null;
     const pilgrimMarkers = [];
     let pilgrimOriginMarker = null;
@@ -752,7 +719,7 @@
     }
     function drawFlightLine() {
       if (!map || !styleReady) return;
-      const data = { type: 'FeatureCollection', features: selectedDay === '2027-02-17' ? [{ type: 'Feature',
+      const data = { type: 'FeatureCollection', features: getFlight(selectedDay)?.id === 'mm309' ? [{ type: 'Feature',
         properties: {}, geometry: { type: 'LineString', coordinates: [airportCoords.KIX, airportCoords.NRT].map(p => [p[1], p[0]]) } }] : [] };
       if (map.getSource('trip-flight')) map.getSource('trip-flight').setData(data);
       else {
@@ -1172,18 +1139,18 @@
       return `${code === 'KIX' ? '関西国際空港' : code === 'NRT' ? '成田国際空港' : '上海浦東国際空港'} 第${terminal.slice(1)}ターミナル`;
     }
     function flightConnections(flight) {
-      const stay = id => places.find(p => p.id === id) || starterPlaces.find(p => p.id === id);
+      const stay = id => places.find(p => p.id === id);
       const osaka = stay('stay-osaka');
       const kyoto = stay('stay-kyoto');
       const tokyo = stay('stay-tokyo');
       let links = '';
-      if (flight.id === 'ho1337') links = navLink('KIX T1 至大阪 Airbnb', osaka, airportQuery('KIX', 'T1'));
-      if (flight.id === 'mm309') links = navLink('京都住宿至 KIX T2', airportQuery('KIX', 'T2'), kyoto) + navLink('NRT T1 至东京 Airbnb', tokyo, airportQuery('NRT', 'T1'));
-      if (flight.id === 'ho1380') links = navLink('东京住宿至 NRT T2', airportQuery('NRT', 'T2'), tokyo);
+      if (osaka && flight.id === 'ho1337') links = navLink('KIX T1 至大阪 Airbnb', osaka, airportQuery('KIX', 'T1'));
+      if (kyoto && tokyo && flight.id === 'mm309') links = navLink('京都住宿至 KIX T2', airportQuery('KIX', 'T2'), kyoto) + navLink('NRT T1 至东京 Airbnb', tokyo, airportQuery('NRT', 'T1'));
+      if (tokyo && flight.id === 'ho1380') links = navLink('东京住宿至 NRT T2', airportQuery('NRT', 'T2'), tokyo);
       return `<div class="nav-links">${links}</div><p class="nav-note">在 Google 地图中选择出发时间；住宿入口请与房东确认。</p>`;
     }
 
-    function saveState() { localStorage.setItem(STORE_KEY, JSON.stringify({ places, flights: flightState, accommodationRevision: ACCOMMODATION_REVISION })); window.JP_SYNC_CHANGE?.(); }
+    function saveState() { localStorage.setItem(STORE_KEY, JSON.stringify({ places, flights: flightState, trip, accommodationRevision: ACCOMMODATION_REVISION })); window.JP_SYNC_CHANGE?.(); }
     function escapeHtml(v = '') { return String(v).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
     function dateLabel(iso, weekday = false) {
       const d = new Date(iso + 'T12:00:00');
@@ -1194,23 +1161,56 @@
       if (!place.date) return false;
       return place.endDate ? place.date <= day && day <= place.endDate : place.date === day;
     }
-    function getFlight(day) { return FLIGHTS.find(f => f.date === day); }
+    function getFlight(day) { return flightState.find(f => f.date === day); }
     function showToast(message) {
       const el = document.getElementById('toast'); el.textContent = message; el.classList.add('show');
       clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
     }
+    function refreshTripDates() {
+      document.getElementById('tripDatesBtn').textContent = trip ? `${trip.startDate} — ${trip.endDate}` : '设置行程日期';
+      const mobileDate = document.getElementById('mobileSheetDate');
+      mobileDate.innerHTML = `<option value="unscheduled">未排期</option>` + DAYS.map(d => `<option value="${d}">${dateLabel(d, true)}</option>`).join('');
+      mobileDate.value = selectedDay;
+      const weatherDate = document.getElementById('weatherDate');
+      const previous = weatherDate.value;
+      weatherDate.innerHTML = DAYS.map(d => `<option value="${d}">${d.slice(0, 4)} · ${dateLabel(d, true)}</option>`).join('');
+      weatherDate.value = DAYS.includes(previous) ? previous : (DAYS[0] || '');
+    }
+    function openTripSettings() {
+      const form = document.getElementById('tripSettingsForm');
+      const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      form.elements.startDate.value = trip?.startDate || today;
+      form.elements.endDate.value = trip?.endDate || today;
+      document.getElementById('tripSettingsError').textContent = '';
+      document.getElementById('tripSettingsDialog').showModal();
+    }
+    document.getElementById('tripDatesBtn').addEventListener('click', openTripSettings);
+    document.getElementById('closeTripSettingsBtn').addEventListener('click', () => document.getElementById('tripSettingsDialog').close());
+    document.getElementById('tripSettingsForm').addEventListener('submit', event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      try {
+        const next = { startDate: form.elements.startDate.value, endDate: form.elements.endDate.value };
+        const nextDays = window.JP_TRIP_DATA.days(next);
+        trip = next; DAYS = nextDays;
+        selectedDay = DAYS.includes(selectedDay) ? selectedDay : DAYS[0];
+        setupFormOptions(); saveState(); renderAll();
+        document.getElementById('tripSettingsDialog').close();
+      } catch (error) { document.getElementById('tripSettingsError').textContent = error.message; }
+    });
     function renderDates() {
       const bar = document.getElementById('datebar');
       bar.innerHTML = DAYS.map(day => {
         const flight = getFlight(day);
         return `<button type="button" class="date-chip ${day === selectedDay ? 'active' : ''} ${flight ? 'flight-day' : ''}" data-day="${day}"><span>${dateLabel(day).split('/')[0]}月</span><strong>${dateLabel(day).split('/')[1]}</strong></button>`;
-      }).join('') + `<button type="button" class="date-chip unscheduled ${selectedDay === 'unscheduled' ? 'active' : ''}" data-day="unscheduled"><span>收藏</span><strong>未排期</strong></button>`;
+      }).join('') + `<button type="button" class="date-chip unscheduled ${selectedDay === 'unscheduled' ? 'active' : ''}" data-day="unscheduled"><span>收藏</span><strong>未排期</strong></button><button type="button" class="date-chip" id="calendarSettingsBtn"><span>行程</span><strong>设置日期</strong></button>`;
+      document.getElementById('calendarSettingsBtn').addEventListener('click', openTripSettings);
       bar.querySelectorAll('[data-day]').forEach(btn => btn.addEventListener('click', () => {
         selectedDay = btn.dataset.day; activeFilter = 'all'; renderAll(); map?.resize();
       }));
       document.getElementById('mapDateOptions').innerHTML = [...DAYS, 'unscheduled'].map(day => {
         const label = day === 'unscheduled' ? '未排期' : dateLabel(day, true);
-        const location = day === 'unscheduled' ? '自由收集' : (DAY_INFO[day]?.[0] || '旅行行程');
+        const location = day === 'unscheduled' ? '自由收集' : dayLocation(day);
         return `<button type="button" class="map-date-option" data-map-day="${day}"${day === selectedDay ? ' aria-current="date"' : ''}><span>${label}</span><strong>${escapeHtml(location)}</strong></button>`;
       }).join('');
     }
@@ -1220,12 +1220,13 @@
       node.innerHTML = items.map(([key, label]) => `<button type="button" class="filter-chip ${activeFilter === key ? 'active' : ''}" data-filter="${key}">${key === 'all' ? '' : key === 'food' ? '<span class="filter-food-icon" aria-hidden="true"></span>' : CATS[key].icon}${label}</button>`).join('');
       node.querySelectorAll('[data-filter]').forEach(btn => btn.addEventListener('click', () => { activeFilter = btn.dataset.filter; renderAll(); }));
     }
+    function dayLocation(day) { return places.find(place => isPlaceOnDay(place, day))?.name || '旅行地图'; }
     function dayTitle() {
-      if (selectedDay === 'unscheduled') return ['自由收集 · 未排期', '✦ 先把想去的地方存起来'];
-      return DAY_INFO[selectedDay] || ['旅行行程', ''];
+      if (selectedDay === 'unscheduled') return ['我的收藏', '先把想去的地方存起来'];
+      return ['旅行行程', ''];
     }
     function visiblePlaces() {
-      const all = selectedDay === 'unscheduled' ? places.filter(p => !p.date) : places.filter(p => isPlaceOnDay(p, selectedDay));
+      const all = selectedDay === 'unscheduled' ? places.filter(p => !p.date || !DAYS.some(day => isPlaceOnDay(p, day))) : places.filter(p => isPlaceOnDay(p, selectedDay));
       return activeFilter === 'all' ? all : all.filter(p => p.category === activeFilter);
     }
     function flightCard(flight) {
@@ -1260,7 +1261,7 @@
         <details class="flight-lookup"><summary>备用 · 官方航班查询</summary><p class="nav-note">在官网选择出行日期并搜索 ${escapeHtml(flight.code)}。时间与航站楼以实际出行信息为准。</p>${flightLookupLinks(flight)}</details>`;
     }
     function openFlightDetails(id) {
-      const flight = FLIGHTS.find(item => item.id === id);
+      const flight = flightState.find(item => item.id === id);
       if (!flight) return;
       const modal = document.getElementById('flightDialog');
       document.getElementById('flightDialogTitle').textContent = `${flight.code} · 航班详情`;
@@ -1270,7 +1271,7 @@
       content.scrollTop = 0;
     }
     function saveFlightNote(id, note) {
-      if (!FLIGHTS.some(flight => flight.id === id) || typeof note !== 'string') return;
+      if (!flightState.some(flight => flight.id === id) || typeof note !== 'string') return;
       flightState = flightState.map(flight => flight.id === id ? { ...flight, personalNote: note.trim().slice(0, 500) } : flight);
       try { saveState(); return '航班备注已保存在本机，云端状态见“行程同步”'; }
       catch (_) { return '本次已保留，设备存储不可用'; }
@@ -1301,9 +1302,9 @@
       const label = selectedDay === 'unscheduled' ? '已收藏地点' : '当天安排';
       html += `<div class="section-label"><span>${label}</span><span>${list.length} 个地点</span></div>`;
       html += list.length ? itineraryList(list) : `<div class="empty">${selectedDay === 'unscheduled' ? '暂无收藏。点击地图添加地点。' : '暂无安排。添加地点，或从“未排期”选择。'}</div>`;
-      if (selectedDay === '2027-02-17') html += `<div class="empty" style="text-align:left"><strong>转场提醒</strong><br>京都退房 → 前往 KIX T2 → MM309 → NRT T1 → 驹込附近住宿。地面交通时间待补。</div>`;
-      if (selectedDay === '2027-02-12') html += `<div class="empty" style="text-align:left"><strong>晚间抵达</strong><br>20:55 抵达 KIX T1，之后前往大国町 Airbnb。导航使用完整住宿地址；交通时间待补。</div>`;
-      if (selectedDay === '2027-02-22') html += `<div class="empty" style="text-align:left"><strong>返程提醒</strong><br>从驹込附近前往 NRT T2；建议预留机场交通和国际航班值机时间。</div>`;
+      if (flight?.id === 'mm309') html += `<div class="empty" style="text-align:left"><strong>转场提醒</strong><br>京都退房 → 前往 KIX T2 → MM309 → NRT T1 → 驹込附近住宿。地面交通时间待补。</div>`;
+      if (flight?.id === 'ho1337') html += `<div class="empty" style="text-align:left"><strong>晚间抵达</strong><br>20:55 抵达 KIX T1，之后前往大国町 Airbnb。导航使用完整住宿地址；交通时间待补。</div>`;
+      if (flight?.id === 'ho1380') html += `<div class="empty" style="text-align:left"><strong>返程提醒</strong><br>从驹込附近前往 NRT T2；建议预留机场交通和国际航班值机时间。</div>`;
       content.innerHTML = html;
       content.querySelectorAll('[data-flight]').forEach(btn => btn.addEventListener('click', () => openFlightDetails(btn.dataset.flight)));
       content.querySelectorAll('[data-open]').forEach(btn => btn.addEventListener('click', () => openEditor(places.find(p => p.id === btn.dataset.open))));
@@ -1344,12 +1345,12 @@
       current.forEach(p => addPlaceMarker(p, bounds));
       const flight = selectedDay === 'unscheduled' ? null : getFlight(selectedDay);
       if (flight) {
-        if (flight.from !== 'PVG' || selectedDay === '2027-02-17') addAirport(flight.from, flight.fromTerminal, bounds);
+        if (flight.from !== 'PVG' || getFlight(selectedDay)?.id === 'mm309') addAirport(flight.from, flight.fromTerminal, bounds);
         if (flight.to !== 'PVG') addAirport(flight.to, flight.toTerminal, bounds);
       }
-      const loc = selectedDay === 'unscheduled' ? ['自由收集', '巡礼灵感'] : (DAY_INFO[selectedDay] || ['旅行地图', '行程地图']);
+      const loc = selectedDay === 'unscheduled' ? ['自由收集', '巡礼灵感'] : [dayLocation(selectedDay), '行程地图'];
       document.getElementById('map-kicker').textContent = selectedDay === 'unscheduled' ? '自由收集' : dateLabel(selectedDay, true);
-      document.getElementById('map-heading').textContent = selectedDay === 'unscheduled' ? '关西 · 东京' : loc[0].split(' · ')[0];
+      document.getElementById('map-heading').textContent = selectedDay === 'unscheduled' ? '日本旅行地图' : loc[0].split(' · ')[0];
       const legendKeys = [...new Set(current.map(p => p.category))];
       if (flight) legendKeys.push('flight');
       const uniqueLegend = [...new Set(legendKeys)].filter(k => CATS[k]);
@@ -1360,15 +1361,13 @@
         if (bounds.length > 1) fitMapBounds(bounds, 8);
         else if (bounds.length === 1) map.jumpTo({ center: [bounds[0][1], bounds[0][0]], zoom: 11 });
         else map.jumpTo({ center: [137.3, 35.4], zoom: 6 });
-      } else if (selectedDay === '2027-02-17' && bounds.length) {
+      } else if (getFlight(selectedDay)?.id === 'mm309' && bounds.length) {
         fitMapBounds(bounds, 7);
       } else if (bounds.length > 1) {
         fitMapBounds(bounds, 12);
       } else if (bounds.length === 1) map.jumpTo({ center: [bounds[0][1], bounds[0][0]], zoom: 13 });
       else {
-        const centers = { osaka: [34.69, 135.50], kyoto: [35.01, 135.76], tokyo: [35.69, 139.75] };
-        const region = selectedDay <= '2027-02-13' ? 'osaka' : selectedDay <= '2027-02-16' ? 'kyoto' : 'tokyo';
-        map.jumpTo({ center: [centers[region][1], centers[region][0]], zoom: 11 });
+        map.jumpTo({ center: [137.3, 35.4], zoom: 6 });
       }
       drawFlightLine();
     }
@@ -1383,7 +1382,7 @@
       map.fitBounds(bounds, { padding, maxZoom, duration: 0 });
     }
     function renderAll() {
-      renderDates(); renderFilters();
+      refreshTripDates(); renderDates(); renderFilters();
       const [title, subtitle] = dayTitle();
       document.getElementById('dayTitle').textContent = title;
       document.getElementById('daySubtitle').textContent = subtitle;
@@ -1431,8 +1430,8 @@
     dialog.addEventListener('close', () => placeSearch.close());
     function setupFormOptions() {
       document.getElementById('categorySelect').innerHTML = Object.entries(CATS).filter(([k]) => k !== 'flight').map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
-      dateSelect.innerHTML = `<option value="">未排期</option>` + DAYS.map(d => `<option value="${d}">${dateLabel(d, true)} · 2027</option>`).join('');
-      endDateSelect.innerHTML = `<option value="">同一天</option>` + DAYS.map(d => `<option value="${d}">${dateLabel(d, true)} · 2027</option>`).join('');
+      dateSelect.innerHTML = `<option value="">未排期</option>` + DAYS.map(d => `<option value="${d}">${d.slice(0, 4)} · ${dateLabel(d, true)}</option>`).join('');
+      endDateSelect.innerHTML = `<option value="">同一天</option>` + DAYS.map(d => `<option value="${d}">${d.slice(0, 4)} · ${dateLabel(d, true)}</option>`).join('');
     }
     function openEditor(place = null, coords = null) {
       editingId = place?.id || null;
@@ -1736,10 +1735,10 @@
       const dailyTab = document.getElementById('dailyWeatherTab');
       const fujiTab = document.getElementById('fujiWeatherTab');
       let weatherView = 'daily';
-      weatherDate.innerHTML = DAYS.map(date => `<option value="${date}">${dateLabel(date, true)} · 2027</option>`).join('');
+      weatherDate.innerHTML = DAYS.map(date => `<option value="${date}">${date.slice(0, 4)} · ${dateLabel(date, true)}</option>`).join('');
       weatherDate.value = DAYS.includes(selectedDay) ? selectedDay : DAYS[0];
       weatherPanel = window.JP_WEATHER_UI.createPanel({
-        host: weatherContent, getDay: () => weatherDate.value, getPlaces: () => places,
+        host: weatherContent, getDay: () => weatherDate.value, getPlaces: () => places, getDays: () => DAYS,
         getView: () => weatherView, isActive: () => weatherDialog.open
       });
       function selectWeatherView(view, focus = false) {
@@ -1761,6 +1760,7 @@
       });
       weatherDate.addEventListener('change', () => { weatherPanel.render(); weatherContent.scrollTop = 0; });
       document.getElementById('weatherBtn').addEventListener('click', () => {
+        if (!DAYS.length) { showToast('请先设置行程日期'); return; }
         closeSearchMenus(); setMobileMapOptionsOpen(false);
         weatherDate.value = DAYS.includes(selectedDay) ? selectedDay : DAYS[0];
         weatherDialog.showModal(); selectWeatherView(weatherView, true);
@@ -1782,23 +1782,29 @@
     });
     setupFormOptions(); renderAll();
     window.JP_CLOUD_SYNC?.mount({
-      getSnapshot: () => ({ places, flights: flightState, works: followedWorks, accommodationRevision: ACCOMMODATION_REVISION }),
-      applySnapshot: snapshot => {
-        const trip = JSON.stringify({ places: snapshot.places, flights: snapshot.flights, accommodationRevision: snapshot.accommodationRevision || ACCOMMODATION_REVISION });
+      getSnapshot: () => ({ places, flights: flightState, works: followedWorks, trip, accommodationRevision: ACCOMMODATION_REVISION }),
+      applySnapshot: (snapshot, context = {}) => {
+        const editors = ['placeDialog', 'flightDialog', 'tripSettingsDialog'].map(id => document.getElementById(id));
+        if (context.switchingAccount) editors.forEach(editor => { if (editor.open) editor.close(); });
+        else if (editors.some(editor => editor.open)) throw new Error('请先完成当前编辑，再同步行程');
+        const tripJson = JSON.stringify({ places: snapshot.places, flights: snapshot.flights, trip: window.JP_TRIP_DATA.infer({ ...snapshot, flights: updateSavedFlights(snapshot.flights) }), accommodationRevision: snapshot.accommodationRevision || ACCOMMODATION_REVISION });
         const works = JSON.stringify(snapshot.works);
         const oldTrip = localStorage.getItem(STORE_KEY), oldWorks = localStorage.getItem(WORKS_KEY);
-        try { localStorage.setItem(STORE_KEY, trip); localStorage.setItem(WORKS_KEY, works); }
+        try { localStorage.setItem(STORE_KEY, tripJson); localStorage.setItem(WORKS_KEY, works); }
         catch (error) {
           if (oldTrip === null) localStorage.removeItem(STORE_KEY); else localStorage.setItem(STORE_KEY, oldTrip);
           if (oldWorks === null) localStorage.removeItem(WORKS_KEY); else localStorage.setItem(WORKS_KEY, oldWorks);
           throw error;
         }
         places = snapshot.places; flightState = updateSavedFlights(snapshot.flights); followedWorks = snapshot.works;
+        trip = window.JP_TRIP_DATA.infer({ ...snapshot, flights: flightState }); DAYS = window.JP_TRIP_DATA.days(trip);
+        selectedDay = DAYS.includes(selectedDay) ? selectedDay : (DAYS[0] || 'unscheduled');
+        setupFormOptions(); refreshTripDates();
         if (pilgrimView.active) closePilgrims();
         renderAll();
       }
     });
-    document.getElementById('mobileSheetDate').innerHTML = dateSelect.innerHTML;
+    refreshTripDates();
     setMobileSheetState('collapsed');
     setTimeout(() => map?.resize(), 100);
     window.addEventListener('resize', () => { finishSheetDrag(null, true); map?.resize(); });

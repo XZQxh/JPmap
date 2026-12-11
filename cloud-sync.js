@@ -2,6 +2,7 @@
   'use strict';
   const META_KEY = 'jpmap-cloud-state-v1';
   const clone = value => JSON.parse(JSON.stringify(value));
+  const tripData = root.JP_TRIP_DATA || (typeof require === 'function' ? require('./trip-data.js') : null);
   function validate(payload) {
     if (!payload || !Array.isArray(payload.places) || !Array.isArray(payload.flights) || !Array.isArray(payload.works)) throw new Error('行程数据不完整，请保留备份后重试');
     for (const p of payload.places) {
@@ -10,120 +11,135 @@
     }
     if (payload.flights.some(f => !f || typeof f.id !== 'string')) throw new Error('航班数据不完整');
     if (payload.works.length > 20 || payload.works.some(w => !w || !Number.isSafeInteger(Number(w.id)) || Number(w.id) <= 0 || typeof w.name !== 'string')) throw new Error('关注作品数据不完整');
+    if (Object.hasOwn(payload, 'trip')) tripData.days(payload.trip);
     if (JSON.stringify(payload).length > 1000000) throw new Error('行程过大，请先导出备份');
     return payload;
   }
-  function createController({ transport, storage, getSnapshot, applySnapshot, onState = () => {}, scope = 'test' }) {
+  function createController({ transport, storage, getSnapshot, applySnapshot, onState = () => {}, scope = 'test', emptySnapshot = () => ({ places: [], flights: [], works: [], trip: null, accommodationRevision: 3 }) }) {
     const metaKey = `${META_KEY}:${scope}`;
     let meta;
     try { meta = JSON.parse(storage.getItem(metaKey)); } catch (_) {}
     if (!meta || !Number.isSafeInteger(meta.version) || typeof meta.owner !== 'string') meta = { owner: '', version: 0, dirty: false };
-    let owner = '', ready = false, conflict = false, busy = false, generation = 0, timer;
+    let activeOwner = storage.getItem(`${metaKey}:active-owner`) ?? meta.owner;
+    const legacyOwner = storage.getItem(`${metaKey}:legacy-owner`) ?? meta.owner;
+    storage.setItem(`${metaKey}:legacy-owner`, legacyOwner);
+    let owner = '', ready = false, conflict = false, busy = false, generation = 0, epoch = 0, timer;
     let status = { text: '未登录 · 仅保存在本机', signedIn: false, choose: false, busy: false };
+    const workspaceKey = id => `${metaKey}:workspace:${id || 'guest'}`;
+    const backupPrefix = () => `${metaKey}:backup:${activeOwner || 'guest'}:`;
     function emit(text) { status = { text, signedIn: !!owner, choose: conflict, busy }; onState(status); }
-    function persist() { storage.setItem(metaKey, JSON.stringify(meta)); }
+    function stash() { storage.setItem(workspaceKey(activeOwner), JSON.stringify({ payload: getSnapshot(), meta })); }
+    function persist() { storage.setItem(metaKey, JSON.stringify(meta)); storage.setItem(`${metaKey}:active-owner`, activeOwner); stash(); }
     function backup(payload = getSnapshot()) {
-      // Back up the visible itinerary before replacing it, including pending local edits.
-      const key = `jpmap-backup-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-      storage.setItem(key, JSON.stringify(payload));
-      return key;
+      const key = `${backupPrefix()}${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      storage.setItem(key, JSON.stringify(payload)); return key;
+    }
+    function switchWorkspace(id) {
+      if (activeOwner === id) return;
+      backup(); stash();
+      let cached;
+      try { cached = JSON.parse(storage.getItem(workspaceKey(id))); } catch (_) {}
+      const payload = cached?.payload ? validate(cached.payload) : emptySnapshot();
+      applySnapshot(clone(payload), { switchingAccount: true }); activeOwner = id;
+      meta = cached?.meta && cached.meta.owner === id ? cached.meta : { owner: id, version: 0, dirty: false };
+      generation++; persist();
     }
     function changed() {
-      generation++;
-      meta.dirty = true; persist();
+      generation++; meta.dirty = true; persist();
       if (!owner) { emit('未登录 · 修改已保存在本机'); return; }
       emit(conflict ? '请选择要保留的行程' : '已保存本机 · 等待同步');
-      clearTimeout(timer);
-      if (ready && !conflict) timer = setTimeout(() => sync(), 900);
+      clearTimeout(timer); if (ready && !conflict) timer = setTimeout(() => sync(), 900);
     }
     async function sync() {
       if (!owner || !ready || conflict || busy) return;
-      busy = true;
-      const requestOwner = owner;
+      busy = true; const requestEpoch = epoch;
       try {
         emit('正在同步');
         if (meta.dirty) {
           const before = generation, payload = clone(validate(getSnapshot()));
           const row = await transport.save(payload, meta.version);
-          if (owner !== requestOwner) return;
+          if (epoch !== requestEpoch) return;
           if (!row) { conflict = true; emit('其他设备已更新，请选择要保留的行程'); return; }
-          meta.version = Number(row.version); meta.dirty = before !== generation;
-          persist();
+          meta.version = Number(row.version); meta.dirty = before !== generation; persist();
           emit(meta.dirty ? '已保存本机 · 等待同步' : '已同步');
         } else {
           const before = generation, row = await transport.load();
-          if (owner !== requestOwner) return;
+          if (epoch !== requestEpoch) return;
           if (!row) { conflict = true; emit('云端没有行程，请选择上传本机行程'); return; }
           if (Number(row.version) !== meta.version) {
             if (before !== generation || meta.dirty) { conflict = true; emit('两台设备都有修改，请选择要保留的行程'); return; }
-            validate(row.payload); backup();
-            applySnapshot(clone(row.payload));
+            validate(row.payload); backup(); applySnapshot(clone(row.payload));
             meta.version = Number(row.version); meta.dirty = false; persist();
           }
           emit(meta.dirty ? '已保存本机 · 等待同步' : '已同步');
         }
-      } catch (error) { emit(`同步未完成：${error.message}。本机行程仍保留`); }
+      } catch (error) { if (epoch === requestEpoch) emit(`同步未完成：${error.message}。本机行程仍保留`); }
       finally {
-        busy = false; emit(status.text);
-        // Retry new edits after a successful write, but never loop on network errors.
-        if (owner && ready && !conflict && meta.dirty && status.text === '已保存本机 · 等待同步') {
-          clearTimeout(timer); timer = setTimeout(() => sync(), 900);
+        if (epoch === requestEpoch) {
+          busy = false; emit(status.text);
+          if (owner && ready && !conflict && meta.dirty && status.text === '已保存本机 · 等待同步') {
+            clearTimeout(timer); timer = setTimeout(() => sync(), 900);
+          }
         }
       }
     }
     async function connect(userId) {
       if (!userId || typeof userId !== 'string') throw new Error('没有有效的登录账号');
-      if (owner === userId && ready) return sync();
-      owner = userId; ready = false; conflict = false;
-      const requestOwner = owner;
-      emit('正在读取云端行程');
+      if (owner === userId && (ready || busy)) return sync();
+      clearTimeout(timer); epoch++; busy = false;
+      switchWorkspace(userId); owner = userId; ready = false; conflict = false;
+      const requestEpoch = epoch; busy = true; emit('正在读取云端行程');
       try {
         const before = generation, row = await transport.load();
-        if (owner !== requestOwner) return;
-        if (meta.owner !== owner || (row && Number(row.version) !== meta.version && meta.dirty) || !row || before !== generation) {
-          conflict = true; ready = true;
-          emit(row ? '首次连接或存在不同版本，请选择行程' : '云端暂无行程，请上传本机行程');
-          return;
+        if (epoch !== requestEpoch) return;
+        if (before !== generation || (row && Number(row.version) !== meta.version && meta.dirty) || (!row && meta.version > 0)) {
+          conflict = true; ready = true; emit('存在不同版本，请选择要保留的行程'); return;
         }
+        if (row && (!meta.dirty || Number(row.version) !== meta.version)) {
+          validate(row.payload); backup(); applySnapshot(clone(row.payload));
+          meta = { owner, version: Number(row.version), dirty: false }; persist();
+        } else if (!row) { meta = { owner, version: 0, dirty: true }; persist(); }
         ready = true;
-        await sync();
-      } catch (error) { emit(`连接未完成：${error.message}`); }
+      } catch (error) { if (epoch === requestEpoch) emit(`连接未完成：${error.message}`); return; }
+      finally { if (epoch === requestEpoch) { busy = false; emit(status.text); } }
+      if (epoch === requestEpoch) return sync();
     }
     async function chooseCloud() {
       if (!owner || busy) return;
-      busy = true; const requestOwner = owner, before = generation;
+      busy = true; const requestEpoch = epoch, before = generation;
       try {
-        emit('正在读取云端行程');
-        const row = await transport.load();
-        if (owner !== requestOwner) return;
+        emit('正在读取云端行程'); const row = await transport.load();
+        if (epoch !== requestEpoch) return;
         if (!row) throw new Error('云端暂无行程，请先上传');
         if (before !== generation) throw new Error('读取期间本机有新修改，请重新选择');
         validate(row.payload); backup(); applySnapshot(clone(row.payload));
         meta = { owner, version: Number(row.version), dirty: false }; persist();
         ready = true; conflict = false; emit('已同步');
-      } catch (error) { emit(`读取未完成：${error.message}`); }
-      finally { busy = false; emit(status.text); }
+      } catch (error) { if (epoch === requestEpoch) emit(`读取未完成：${error.message}`); }
+      finally { if (epoch === requestEpoch) { busy = false; emit(status.text); } }
     }
     async function chooseLocal() {
       if (!owner || busy) return;
-      busy = true; const requestOwner = owner;
+      busy = true; const requestEpoch = epoch;
       try {
-        emit('正在检查云端版本');
-        const row = await transport.load();
-        if (owner !== requestOwner) return;
+        emit('正在检查云端版本'); const row = await transport.load();
+        if (epoch !== requestEpoch) return;
         if (row) { validate(row.payload); backup(row.payload); }
-        backup();
-        meta = { owner, version: Number(row?.version || 0), dirty: true }; persist();
+        backup(); meta = { owner, version: Number(row?.version || 0), dirty: true }; persist();
         ready = true; conflict = false;
-      } catch (error) { emit(`上传未完成：${error.message}`); return; }
-      finally { busy = false; emit(status.text); }
-      return sync();
+      } catch (error) { if (epoch === requestEpoch) emit(`上传未完成：${error.message}`); return; }
+      finally { if (epoch === requestEpoch) { busy = false; emit(status.text); } }
+      if (epoch === requestEpoch) return sync();
     }
     function disconnect() {
-      owner = ''; ready = false; conflict = false; clearTimeout(timer);
-      emit('未登录 · 仅保存在本机');
+      clearTimeout(timer); epoch++; owner = ''; ready = false; conflict = false; busy = false;
+      switchWorkspace(''); emit('未登录 · 仅保存在本机');
     }
-    return { changed, connect, sync, chooseCloud, chooseLocal, disconnect, state: () => ({ ...status }) };
+    // The visible browser cache is a workspace, not proof of an authenticated session.
+    if (activeOwner) switchWorkspace('');
+    return { changed, connect, sync, chooseCloud, chooseLocal, disconnect, backup,
+      backupPrefixes: () => [backupPrefix(), ...(activeOwner === legacyOwner ? ['jpmap-backup-'] : [])],
+      state: () => ({ ...status }) };
   }
   async function loadSdk(config) {
     if (root.supabase) return root.supabase;
@@ -138,7 +154,22 @@
     const button = document.getElementById('cloudBtn'), dialog = document.getElementById('cloudDialog');
     const message = document.getElementById('cloudStatus'), form = document.getElementById('cloudLoginForm');
     const config = root.JP_SUPABASE_CONFIG;
-    let app, auth, db, initialization;
+    let app, auth, db, initialization, authMode = 'login';
+    function setAuthMode(mode) {
+      authMode = mode;
+      const signup = mode === 'signup';
+      document.getElementById('cloudPasswordConfirmField').hidden = !signup;
+      form.elements.passwordConfirm.required = signup;
+      form.elements.password.minLength = signup ? 8 : 1;
+      form.elements.password.autocomplete = signup ? 'new-password' : 'current-password';
+      document.getElementById('cloudAuthSubmit').textContent = signup ? '创建账号' : '登录';
+      document.getElementById('cloudAuthHint').textContent = signup ? '使用自己的邮箱，密码至少 8 位。每个账号的行程独立保存。' : '电脑和手机使用同一个邮箱账号登录。';
+      for (const [id, selected] of [['cloudLoginTab', !signup], ['cloudSignupTab', signup]]) {
+        document.getElementById(id).setAttribute('aria-selected', String(selected));
+      }
+    }
+    document.getElementById('cloudLoginTab').addEventListener('click', () => setAuthMode('login'));
+    document.getElementById('cloudSignupTab').addEventListener('click', () => setAuthMode('signup'));
     function show(state) {
       message.textContent = state.text;
       const footnote = document.getElementById('cloudFootnote');
@@ -146,9 +177,12 @@
       button.textContent = state.text === '已同步' ? '行程 · 已同步' : state.signedIn ? '行程同步' : '登录 / 同步';
       button.title = state.text;
       form.hidden = state.signedIn;
+      document.getElementById('cloudAuthTabs').hidden = state.signedIn;
+      document.getElementById('cloudAccountLabel').hidden = !state.signedIn;
       document.getElementById('cloudSignedIn').hidden = !state.signedIn;
       document.getElementById('cloudChoices').hidden = !state.choose;
       for (const el of dialog.querySelectorAll('[data-cloud-action]')) el.disabled = state.busy;
+      listBackups();
     }
     async function rpc(name, args) {
       const session = await auth.getSession();
@@ -166,6 +200,7 @@
       const result = await auth.getSession();
       if (result.error) throw result.error;
       const id = result.data?.user?.id || result.data?.session?.user?.id || result.data?.session?.sub;
+      document.getElementById('cloudAccountLabel').textContent = result.data?.session?.user?.email || '';
       if (result.data?.session && id) await controller.connect(id);
       else controller.disconnect();
     }
@@ -180,7 +215,7 @@
           if (claims?.role !== 'anon') throw new Error('浏览器只能使用 Publishable key 或 anon key');
         }
         const sdk = await loadSdk(config);
-        app = sdk.createClient(config.url, config.publishableKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+        app = sdk.createClient(config.url, config.publishableKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' } });
         auth = app.auth;
         db = app;
         auth.onAuthStateChange((event) => {
@@ -198,10 +233,10 @@
     }
     function listBackups() {
       const select = document.getElementById('cloudBackupSelect'); select.replaceChildren();
-      const keys = Object.keys(localStorage).filter(key => key.startsWith('jpmap-backup-')).sort().reverse();
+      const keys = Object.keys(localStorage).filter(key => controller.backupPrefixes().some(prefix => key.startsWith(prefix))).sort().reverse();
       for (const key of keys) {
         const option = document.createElement('option'); option.value = key;
-        option.textContent = new Date(Number(key.split('-')[2])).toLocaleString('zh-CN'); select.append(option);
+        option.textContent = new Date(Number(key.startsWith('jpmap-backup-') ? key.split('-')[2] : key.split(':').pop().split('-')[0])).toLocaleString('zh-CN'); select.append(option);
       }
       document.getElementById('cloudRestoreBtn').disabled = !keys.length;
       document.getElementById('cloudBackups').hidden = !keys.length;
@@ -211,15 +246,21 @@
     form.addEventListener('submit', event => {
       event.preventDefault();
       const account = form.elements.account.value.trim(), password = form.elements.password.value;
+      const signup = authMode === 'signup';
+      if (signup && password !== form.elements.passwordConfirm.value) { message.textContent = '两次输入的密码不一致'; return; }
       form.querySelector('button').disabled = true;
       action(async () => {
-        const result = await auth.signInWithPassword({ email: account, password });
-        if (result.error) throw result.error;
+        const result = signup ? await auth.signUp({ email: account, password, options: { emailRedirectTo: config.redirectUrl || 'https://xzqxh.github.io/JPmap/' } }) : await auth.signInWithPassword({ email: account, password });
+        if (result.error) {
+          const hints = { user_already_exists: '这个邮箱已注册，请切换到登录', email_exists: '这个邮箱已注册，请切换到登录', signup_disabled: '暂未开放注册，请联系管理员', email_address_not_authorized: '暂时无法发送验证邮件，请联系管理员', email_not_confirmed: '邮箱尚未验证，请先完成邮箱验证', invalid_credentials: '邮箱或密码不正确' };
+          throw new Error(hints[result.error.code] || result.error.message);
+        }
         form.elements.password.value = '';
-        const session = await auth.getSession();
-        if (session.error) throw session.error;
-        const id = session.data?.user?.id || session.data?.session?.user?.id || session.data?.session?.sub;
-        await controller.connect(id);
+        form.elements.passwordConfirm.value = '';
+        if (signup && !result.data?.session) {
+          setAuthMode('login'); message.textContent = '注册申请已提交，请检查邮箱并完成验证后登录。'; return;
+        }
+        await restore();
       }).finally(() => { form.querySelector('button').disabled = false; });
     });
     document.getElementById('cloudRefreshBtn').addEventListener('click', () => action(() => restore()));
@@ -240,7 +281,7 @@
     function restoreLocal(payload) {
       validate(payload);
       if (!confirm('用备份替换本机行程？已登录时会继续同步到该账号。当前内容会先自动备份。')) return;
-      localStorage.setItem(`jpmap-backup-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`, JSON.stringify(getSnapshot()));
+      controller.backup();
       applySnapshot(clone(payload)); controller.changed(); listBackups();
     }
     document.getElementById('cloudImportBtn').addEventListener('click', () => document.getElementById('cloudImportFile').click());

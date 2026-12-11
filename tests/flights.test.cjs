@@ -5,26 +5,23 @@ const vm = require('node:vm');
 const path = require('node:path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
-const c = vm.createContext({ URL, places: [] });
+const c = vm.createContext({ URL, places: [ { id: 'stay-osaka', lat: 34.66, lng: 135.5 }, { id: 'stay-kyoto', lat: 35, lng: 135.7 }, { id: 'stay-tokyo', lat: 35.7, lng: 139.7 } ] });
 function section(start, end) { vm.runInContext(script.slice(script.indexOf(start), script.indexOf(end)), c); }
 section('    const FLIGHTS =', '    const airportCoords =');
-section('    const starterPlaces =', '    const STORE_KEY =');
 section('    function updateSavedFlights(', '    let flightState =');
 section('    function googleDirections(', '    function saveState(');
 section('    function escapeHtml(', '    function dayNumber(');
 section('    function flightCard(', '    function placeRow(');
 const flights = vm.runInContext('FLIGHTS', c);
-vm.runInContext('let flightState = updateSavedFlights([]);', c);
+vm.runInContext('let flightState = updateSavedFlights(FLIGHTS);', c);
 
-test('existing candidate bookings become confirmed, retain metadata and restore missing flight records', () => {
-  const old = [{ id: 'ho1337', confirmed: false, note: '保留的记录' }];
+test('only saved flight records are restored; new users never receive default flights', () => {
+  const old = [{ id: 'ho1337', personalNote: '保留的记录' }];
   const migrated = c.updateSavedFlights(old);
-  assert.equal(migrated.length, 3);
-  assert.ok(migrated.every(flight => flight.confirmed));
-  assert.equal(migrated[0].note, '保留的记录');
-  assert.equal(old[0].confirmed, false);
-  assert.deepEqual(c.updateSavedFlights(migrated), migrated);
-  for (const value of [undefined, null, {}]) assert.ok(c.updateSavedFlights(value).every(flight => flight.confirmed));
+  assert.equal(migrated.length, 1);
+  assert.equal(migrated[0].personalNote, '保留的记录');
+  assert.equal(migrated[0].code, 'HO1337');
+  for (const value of [undefined, null, {}, []]) assert.equal(c.updateSavedFlights(value).length, 0);
 });
 
 test('compact cards expose one accessible detail button, with all navigation confined to details', () => {

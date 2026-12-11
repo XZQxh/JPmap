@@ -206,7 +206,7 @@ async function checkRoutes(page) {
       }
 
       // Unscheduled items use the same persistence and navigation behavior.
-      if (touch) await page.locator('#mobileSheetDate').selectOption('');
+      if (touch) await page.locator('#mobileSheetDate').selectOption('unscheduled');
       else await page.locator('[data-day="unscheduled"]').click();
       assert.deepEqual(await order(page), ['u1', 'u2']); checks++;
       await page.locator('[data-sort-handle="u1"]').focus();
