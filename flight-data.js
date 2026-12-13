@@ -1,6 +1,18 @@
 (function (root) {
   'use strict';
   const tripData = root.JP_TRIP_DATA || (typeof require === 'function' ? require('./trip-data.js') : null);
+  // Scheduled Japanese airports, including domestic connections.
+  // Source: OurAirports via https://databrighten.com/reference/airport-codes/japan/
+  const japanAirports = new Set(`AGJ AKJ AOJ ASJ AXJ AXT CTS FKS FSZ FUJ FUK GAJ HAC HIJ HKD HNA HND HSG IBR IKI ISG
+    ITM IWJ IWK IZO KCZ KIJ KIX KKJ KKX KMI KMJ KMQ KOJ KTD KUH KUM MBE MMB MMD MMJ MMY
+    MSJ MYE MYJ NGO NGS NKM NRT NTQ OBO OGN OIM OIR OIT OKA OKD OKE OKI OKJ ONJ RIS RNJ
+    SDJ SDS SHB SHI SHM SYO TAK TJH TKN TKS TNE TOY TRA TSJ TTJ UBJ UEO UKB WKJ YGJ`.split(/\s+/));
+
+  function isJapanArrival(flight) {
+    const from = String(flight.from || '').trim().toUpperCase();
+    const to = String(flight.to || '').trim().toUpperCase();
+    return /^[A-Z]{3}$/.test(from) && japanAirports.has(to) && !japanAirports.has(from);
+  }
   function offsetMinutes(value) {
     const match = /^([+-])(\d{2}):(\d{2})$/.exec(value || '');
     if (!match || Number(match[3]) > 59) throw new Error('时区请填写为 +08:00、+09:00 或 -05:00');
@@ -39,7 +51,7 @@
       duration: `${Math.floor(elapsed / 60)}h ${String(elapsed % 60).padStart(2, '0')}m`,
       aircraft: text('aircraft', 80), meal: text('meal', 80), confirmed: values.confirmed === true, personalNote: text('personalNote', 500) };
   }
-  const api = { create, offsetMinutes };
+  const api = { create, offsetMinutes, isJapanArrival };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.JP_FLIGHT_DATA = api;
 })(typeof window === 'undefined' ? globalThis : window);

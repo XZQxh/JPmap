@@ -43,14 +43,14 @@
       [...list.children].forEach((node, i) => node.setAttribute('aria-pressed', String(i === selected)));
       pins.forEach((pin, i) => pin.getElement().classList.toggle('selected', i === selected));
       preview?.easeTo({ center: [row.lng, row.lat], zoom: 15, duration: 250 });
-      status.textContent = `已选择候选 ${index + 1}，确认地址后保存地点。${row.incomplete ? '来源未提供完整门牌号，可自行补充。' : ''}`;
+      status.textContent = `已选择：${row.name}${row.incomplete ? ' · 门牌号待补充' : ''}`;
     }
     async function search() {
       cancel();
       if (!active || composing) return;
       const query = input.value.trim();
       clearResults();
-      if (query.length < 2) { status.textContent = '输入至少两个字，自动搜索日本的地点或地址。'; return; }
+      if (query.length < 2) { status.textContent = '输入至少两个字搜索'; return; }
       pendingSelection = !baseCoords;
       if (pendingSelection) onInvalidate();
       const currentJob = job;
@@ -61,14 +61,17 @@
         const result = await client.search(query, { signal: controller.signal, bias: getBias() });
         if (!active || currentJob !== job) return;
         rows = result;
-        status.textContent = rows.length ? `找到 ${rows.length} 个候选，点击列表或地图编号选择；尚未保存。${baseCoords ? '也可保留原坐标保存。' : ''}` : `没有找到候选。请尝试日文名称，或加上城市名后重试。${baseCoords ? '也可保留原坐标保存。' : '也可关闭窗口，在主地图上点选位置。'}`;
+        status.textContent = rows.length ? `找到 ${rows.length} 个地点，请选择${baseCoords ? '；也可保留原位置' : ''}` : `没有找到地点，试试日文名称或加上城市名。${baseCoords ? '也可保留原位置。' : '也可在主地图上点选位置。'}`;
         rows.forEach((row, index) => {
           const item = document.createElement('button');
           item.type = 'button'; item.className = 'place-search-result'; item.setAttribute('aria-pressed', 'false');
           const title = document.createElement('strong'); title.textContent = `${index + 1}. ${row.name}`;
           const address = document.createElement('span'); address.textContent = row.address || '来源未提供街道地址';
-          const hint = document.createElement('small'); hint.textContent = `${row.lat.toFixed(5)}, ${row.lng.toFixed(5)}${row.incomplete ? ' · 门牌号待补充' : ''}`;
-          item.append(title, address, hint); item.addEventListener('click', () => select(index)); list.append(item);
+          item.append(title, address);
+          if (row.incomplete) {
+            const hint = document.createElement('small'); hint.textContent = '门牌号待补充'; item.append(hint);
+          }
+          item.addEventListener('click', () => select(index)); list.append(item);
         });
         drawMap();
       } catch (error) {
@@ -81,7 +84,7 @@
       cancel();
       if (selected >= 0 || !baseCoords) { pendingSelection = true; onInvalidate(); }
       clearResults();
-      status.textContent = '输入至少两个字，自动搜索日本的地点或地址。';
+      status.textContent = '输入至少两个字搜索';
       if (active && !composing && input.value.trim().length >= 2) timer = setTimeout(search, 900);
     }
     input.addEventListener('input', changed);
@@ -94,7 +97,7 @@
     return {
       reset(coords) {
         cancel(); clearResults(); active = true; composing = false; baseCoords = coords; pendingSelection = false;
-        status.textContent = coords ? '可保留当前坐标，或输入名称搜索并选择新的位置。' : '输入至少两个字，自动搜索日本的地点或地址。';
+        status.textContent = coords ? '已定位，可搜索更换位置' : '输入至少两个字搜索';
       },
       close() { cancel(); active = false; clearResults(); preview?.remove(); preview = null; },
       needsSelection: () => pendingSelection

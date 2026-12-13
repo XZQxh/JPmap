@@ -163,7 +163,8 @@
       form.elements.password.minLength = signup ? 8 : 1;
       form.elements.password.autocomplete = signup ? 'new-password' : 'current-password';
       document.getElementById('cloudAuthSubmit').textContent = signup ? '创建账号' : '登录';
-      document.getElementById('cloudAuthHint').textContent = signup ? '使用自己的邮箱，密码至少 8 位。每个账号的行程独立保存。' : '电脑和手机使用同一个邮箱账号登录。';
+      document.getElementById('cloudAuthHint').hidden = !signup;
+      document.getElementById('cloudAuthHint').textContent = signup ? '使用自己的邮箱，密码至少 8 位。每个账号的行程独立保存。' : '';
       for (const [id, selected] of [['cloudLoginTab', !signup], ['cloudSignupTab', signup]]) {
         document.getElementById(id).setAttribute('aria-selected', String(selected));
       }

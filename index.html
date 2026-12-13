@@ -55,7 +55,6 @@
     .brand-icon { display: block; width: 46px; height: 46px; flex: 0 0 auto; }
 
     .brand h1 { margin: 0; font-size: 22px; letter-spacing: -.03em; font-weight: 650; }
-    .brand p { margin: 5px 0 0; font-size: 14px; color: var(--muted); }
     .trip-meta { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
     .trip-meta strong { color: var(--ink); font-weight: 650; }
     .trip-badge { padding: 0; background: transparent; border: 0; }
@@ -135,6 +134,7 @@
     .tool-button.mai { background: var(--surface); border-color: var(--line); color: var(--ink); }
     .tool-button:disabled { opacity: .6; cursor: wait; }
     .position-status { font-size: 12px; color: var(--muted); flex: 1 1 210px; }
+    .position-status:empty { display: none; }
     .mai-panel { background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 0 0 16px; margin-bottom: 18px; }
     .tool-button.pilgrim { background: var(--surface); border-color: var(--line); color: var(--ink); }
 
@@ -187,7 +187,9 @@
     .filter-chip { display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; border: 1px solid transparent; background: transparent; color: var(--muted); border-radius: 6px; padding: 7px 9px; font-size: 14px; }
     .filter-chip.active { border-color: transparent; background: var(--green-soft); color: var(--green); }
     .content-scroll { overflow: auto; min-height: 0; padding: 0 20px 16px; flex: 1; }
-    .flight-card { width: 100%; display: block; text-align: left; font: inherit; color: inherit; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 12px; margin: 0 0 18px; cursor: pointer; }
+    .itinerary-flight { margin-bottom: 18px; }
+    .flight-card { width: 100%; display: block; text-align: left; font: inherit; color: inherit; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 12px; margin: 0; cursor: pointer; }
+    .flight-entry-link { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 4px 8px; color: var(--green); font-size: 13px; text-underline-offset: 3px; }
     .flight-card:hover { border-color: #9bafa4; background: #f7faf8; }
     .flight-card:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
     .flight-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -301,7 +303,9 @@
     .search-map-pin.selected { background: #ac4e2e; outline: 3px solid #ac4e2e55; }
     .place-search-result:focus-visible, .search-map-pin:focus-visible { outline: 3px solid #d17b5e; outline-offset: 2px; }
     .place-search-controls button:disabled { opacity: .6; cursor: wait; }
-    .coord-caption { color: var(--muted); font-size: 12px; padding: 0 0 10px; }
+    .location-details { margin: 0 0 12px; color: var(--muted); font-size: 12px; }
+    .location-details summary { cursor: pointer; }
+    .coord-caption { margin-top: 6px; font-variant-numeric: tabular-nums; }
     .field { display: block; margin: 0 0 12px; }
     .field > span { display: block; color: var(--muted); font-size: 14px; margin-bottom: 6px; }
     .field input, .field select, .field textarea { width: 100%; min-height: 42px; border: 1px solid var(--line); border-radius: 6px; padding: 10px 11px; background: white; color: var(--ink); font-size: 16px; outline: none; }
@@ -335,7 +339,6 @@
       .brand { gap: 8px; }
       .brand-icon { width: 28px; height: 28px; }
       .brand h1 { font-size: 14px; }
-      .brand p { display: none; }
       .trip-meta { font-size: 12px; gap: 4px; }
       .theme-button { width: 32px; min-height: 32px; padding: 0; justify-content: center; }
       .theme-button-label { display: none; }
@@ -451,7 +454,7 @@
     <header class="topbar">
       <div class="brand">
         <img class="brand-icon" src="assets/japan-map.svg" width="46" height="46" alt="" aria-hidden="true">
-        <div><h1>日本旅行地图</h1><p>规划你的日本旅行</p></div>
+        <div><h1>日本旅行地图</h1></div>
       </div>
       <div class="trip-meta"><span class="trip-badge"><button type="button" id="tripDatesBtn" class="trip-dates-button">设置行程日期</button></span><button type="button" class="theme-button" id="themeBtn" aria-haspopup="dialog" aria-controls="themeDialog" aria-label="主题切换"><span class="theme-dot" aria-hidden="true"></span><span class="theme-button-label">主题切换</span></button></div>
     </header>
@@ -476,7 +479,7 @@
           </div>
         </details>
       </div>
-      <span class="position-status" id="positionStatus" role="status">定位未开启</span>
+      <span class="position-status" id="positionStatus" role="status"></span>
       <button class="tool-button cloud-button" id="cloudBtn" type="button" aria-haspopup="dialog" aria-controls="cloudDialog">登录 / 同步</button>
     </div>
 
@@ -519,11 +522,11 @@
           <section class="mai-panel pilgrim-panel" id="pilgrimPanel" hidden aria-label="附近巡礼圣地">
             <div class="mai-heading"><h3><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-clapperboard"></use></svg>附近巡礼圣地</h3><button class="close-btn" type="button" id="closePilgrimBtn" aria-label="收起附近圣地"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg></button></div>
             <p class="mai-status" id="pilgrimStatus" role="status"></p>
-            <p class="nav-note">搜索勾选作品的 2 km 范围，距离按直线计算。续作、剧场版需单独添加。</p>
+            <p class="nav-note">勾选作品 · 直线距离 2 km 内</p>
             <details class="work-settings"><summary>管理关注作品 <span id="workCount"></span></summary>
               <div id="workList"></div>
               <form class="work-add" id="workForm"><input id="workInput" required maxlength="200" aria-label="作品 ID 或 Bangumi / Anitabi 作品链接" placeholder="作品 ID 或 Bangumi / Anitabi 链接"><button type="submit" class="button secondary">添加</button></form>
-              <p class="nav-note">支持作品 ID 或链接，最多 20 部；查找时读取名称。</p>
+              <p class="nav-note">最多 20 部；续作、剧场版需单独添加。</p>
             </details>
             <button class="button secondary" type="button" id="refreshPilgrimBtn">刷新并重查</button>
             <select class="work-filter" id="workFilter" aria-label="筛选巡礼作品" hidden></select>
@@ -624,7 +627,6 @@
     <form id="placeForm">
       <div class="dialog-head"><h2 id="dialogTitle">添加地点</h2><button class="close-btn" type="button" id="closeDialog" aria-label="关闭"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg></button></div>
       <div class="dialog-body">
-        <div class="coord-caption" id="coordCaption">在地图上选一个位置</div>
         <div class="field">
           <label for="placeName">地点名称或地址</label>
           <div class="place-search-controls"><input id="placeName" name="name" required maxlength="80" autocomplete="off" aria-describedby="placeSearchStatus" placeholder="例如：清水寺、東京タワー"><button class="button secondary" id="placeSearchBtn" type="button">搜索地址</button></div>
@@ -635,6 +637,7 @@
         <div class="place-search-results" id="placeSearchResults" role="group" aria-label="候选地址" aria-busy="false"></div>
         <p class="place-search-source">日本地点搜索 · <a href="https://photon.komoot.io/" target="_blank" rel="noopener noreferrer">Photon</a> / <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>。搜索时发送名称与参考位置；地址可修改。</p>
         <label class="field"><span>完整地址</span><input name="address" maxlength="240" placeholder="填写地点的完整地址"></label>
+        <details class="location-details" id="editorLocationDetails" hidden><summary>位置详情</summary><div class="coord-caption" id="coordCaption"></div></details>
         <div class="field-row">
           <label class="field"><span>类别</span><select name="category" id="categorySelect"></select></label>
           <label class="field"><span>安排日期</span><select name="date" id="dateSelect"></select></label>
@@ -676,7 +679,7 @@
       <label>密码<input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
       <label id="cloudPasswordConfirmField" hidden>确认密码<input name="passwordConfirm" type="password" autocomplete="new-password" maxlength="256"></label>
       <div class="cloud-actions"><button class="button primary" type="submit" id="cloudAuthSubmit">登录</button></div>
-      <p id="cloudAuthHint">电脑和手机使用同一个邮箱账号登录。</p>
+      <p id="cloudAuthHint" hidden></p>
     </form>
     <div id="cloudSignedIn" hidden><div class="cloud-actions"><button type="button" class="button" id="cloudRefreshBtn" data-cloud-action>立即同步</button><button type="button" class="button secondary" id="cloudLogoutBtn" data-cloud-action>退出登录</button></div></div>
     <div id="cloudChoices" hidden><p>请选择要保留的行程。替换前会在当前浏览器自动保存备份。</p><div class="cloud-actions"><button type="button" class="button" id="cloudUseRemoteBtn" data-cloud-action>使用云端行程</button><button type="button" class="button secondary" id="cloudUseLocalBtn" data-cloud-action>上传本机行程</button></div></div>
@@ -863,7 +866,7 @@
       const status = document.getElementById('positionStatus');
       if (state === 'off') {
         livePosition = null; myLocationMarker?.remove(); myLocationMarker = null; drawLocationAccuracy();
-        status.textContent = '定位未开启';
+        status.textContent = '';
       } else if (state === 'requesting') status.textContent = '正在获取位置，请允许浏览器定位…';
       else if (state === 'error') {
         status.textContent = message;
@@ -1067,7 +1070,7 @@
     }
     function renderWorkSettings() {
       document.getElementById('workCount').textContent = `（${followedWorks.filter(work => work.enabled).length}/${followedWorks.length}）`;
-      document.getElementById('workList').innerHTML = followedWorks.map(work => `<div class="work-item"><label><input type="checkbox" data-work-toggle="${work.id}" ${work.enabled ? 'checked' : ''}><span>${escapeHtml(work.name)} <small>#${work.id}</small></span></label><button type="button" data-remove-work="${work.id}" aria-label="移除 ${escapeHtml(work.name)}">移除</button></div>`).join('');
+      document.getElementById('workList').innerHTML = followedWorks.map(work => `<div class="work-item"><label><input type="checkbox" data-work-toggle="${work.id}" ${work.enabled ? 'checked' : ''}><span>${escapeHtml(work.name)}</span></label><button type="button" data-remove-work="${work.id}" aria-label="移除 ${escapeHtml(work.name)}">移除</button></div>`).join('');
       document.querySelectorAll('[data-work-toggle]').forEach(input => input.addEventListener('change', () => { followedWorks.find(work => work.id === Number(input.dataset.workToggle)).enabled = input.checked; changeWorks(); }));
       document.querySelectorAll('[data-remove-work]').forEach(button => button.addEventListener('click', () => { followedWorks = followedWorks.filter(work => work.id !== Number(button.dataset.removeWork)); changeWorks(); }));
     }
@@ -1106,7 +1109,7 @@
         pilgrimView.rows = result.rows; pilgrimView.works = result.works;
         const warnings = result.works.flatMap(item => item.warnings.map(warning => `${item.work.name}：${warning}`));
         if (result.works.length) {
-          status.textContent = `${useMapCenter ? '地图中心' : '当前位置'} · 直线 2 km 内 ${result.rows.length} 个圣地 · 已读取 ${result.works.length}/${entries.length} 部关注作品。${result.rows.length ? '按距离由近到远排列。' : '已返回的数据中没有范围内点位。'}${result.failures.length ? '部分作品读取失败，结果不完整。' : ''}${warnings.length ? '部分资料不完整。' : ''}`;
+          status.textContent = `${useMapCenter ? '地图中心' : '当前位置'} · 2 km 内 ${result.rows.length} 个圣地${result.failures.length ? ' · 部分作品读取失败，结果不完整' : ''}${warnings.length ? ' · 部分资料不完整' : ''}`;
         } else status.textContent = '未能读取 Anitabi 数据，无法判断附近是否有圣地。请稍后刷新来源数据重试，或打开下方作品地图。';
         const results = document.getElementById('pilgrimResults');
         const filter = document.getElementById('workFilter');
@@ -1179,9 +1182,9 @@
       const bookingUrl = safeBookingUrl(place.bookingUrl);
       const stay = place.category === 'stay';
       if (!stay && !bookingUrl) return '';
-      return `<div class="stay-details">${place.bookingProvider ? `<span class="booking-tag">${escapeHtml(place.bookingProvider)}${stay ? ' 预订' : ''}</span>` : ''}
+      return `<div class="stay-details">${place.bookingProvider && !bookingUrl ? `<span class="booking-tag">${escapeHtml(place.bookingProvider)}${stay ? ' 预订' : ''}</span>` : ''}
         ${stay && place.address ? `<p>${escapeHtml(place.address)}</p>` : ''}
-        ${bookingUrl ? bookingLink(place) : '<p>预订页面链接待补，可在编辑中粘贴。</p>'}
+        ${bookingUrl ? bookingLink(place) : ''}
         ${stay && place.locationAccuracy === 'area' ? '<p>地图标记为区域示意；Google 地图使用完整地址。</p>' : ''}</div>`;
     }
     function bookingLink(place) {
@@ -1215,7 +1218,7 @@
         links = navLink('前往出发机场', airportQuery(flight.from, flight.fromTerminal, flight.fromName)) +
           `<a class="nav-link app-link" data-app-link="google" href="${escapeHtml(googlePlaceUrl(airportQuery(flight.to, flight.toTerminal, flight.toName)))}" target="_blank" rel="noopener noreferrer">${appIcon('google')}<span>查看到达机场</span></a>`;
       }
-      return `<div class="nav-links">${links}</div><p class="nav-note">${hasStayConnection ? '在 Google 地图中选择出发时间；住宿入口请与房东确认。' : '在 Google 地图中选择实际出发时间。'}</p>`;
+      return `<div class="nav-links">${links}</div>${hasStayConnection ? '<p class="nav-note">住宿入口请与房东确认。</p>' : ''}`;
     }
 
     function saveState() { localStorage.setItem(STORE_KEY, JSON.stringify({ places, flights: flightState, trip, accommodationRevision: ACCOMMODATION_REVISION })); window.JP_SYNC_CHANGE?.(); }
@@ -1411,12 +1414,18 @@
       const flights = getFlights(selectedDay), flight = flights[0];
       const list = visiblePlaces();
       let html = '';
-      html += flights.map(item => (selectedDay === 'unscheduled' ? `<p class="nav-note">出发 · ${escapeHtml(item.date)}</p>` : '') + flightCard(item)).join('');
+      html += flights.map(item => {
+        const date = selectedDay === 'unscheduled' ? `<p class="nav-note">出发 · ${escapeHtml(item.date)}</p>` : '';
+        const entryLink = window.JP_FLIGHT_DATA.isJapanArrival(item)
+          ? '<a class="flight-entry-link" href="https://www.vjw.digital.go.jp/" target="_blank" rel="noopener noreferrer">日本入境申报 · Visit Japan Web <span aria-hidden="true">↗</span></a>'
+          : '';
+        return `<div class="itinerary-flight">${date}${flightCard(item)}${entryLink}</div>`;
+      }).join('');
       const label = selectedDay === 'unscheduled' ? '已收藏地点' : '当天安排';
       html += `<div class="section-label"><span>${label}</span><span>${list.length} 个地点</span></div>`;
-      html += list.length ? itineraryList(list) : `<div class="empty">${selectedDay === 'unscheduled' ? '暂无收藏。点击地图添加地点。' : '暂无安排。添加地点，或从“未排期”选择。'}</div>`;
-      if (flight?.id === 'mm309') html += `<div class="empty" style="text-align:left"><strong>转场提醒</strong><br>京都退房 → 前往 KIX T2 → MM309 → NRT T1 → 驹込附近住宿。地面交通时间待补。</div>`;
-      if (flight?.id === 'ho1337') html += `<div class="empty" style="text-align:left"><strong>晚间抵达</strong><br>20:55 抵达 KIX T1，之后前往大国町 Airbnb。导航使用完整住宿地址；交通时间待补。</div>`;
+      html += list.length ? itineraryList(list) : `<div class="empty">${selectedDay === 'unscheduled' ? '暂无收藏' : '暂无安排'}</div>`;
+      if (flight?.id === 'mm309') html += `<div class="empty" style="text-align:left"><strong>转场提醒</strong><br>京都退房 → 前往 KIX T2 → MM309 → NRT T1 → 驹込附近住宿。</div>`;
+      if (flight?.id === 'ho1337') html += `<div class="empty" style="text-align:left"><strong>晚间抵达</strong><br>抵达后前往大国町 Airbnb。</div>`;
       if (flight?.id === 'ho1380') html += `<div class="empty" style="text-align:left"><strong>返程提醒</strong><br>从驹込附近前往 NRT T2；建议预留机场交通和国际航班值机时间。</div>`;
       content.innerHTML = html;
       content.querySelectorAll('[data-flight]').forEach(btn => btn.addEventListener('click', () => openFlightDetails(btn.dataset.flight)));
@@ -1522,7 +1531,10 @@
     const dateSelect = document.getElementById('dateSelect');
     const endDateSelect = document.getElementById('endDateSelect');
     function updateEditorLocation() {
-      document.getElementById('coordCaption').textContent = editorCoords ? `地图位置 · ${editorCoords.lat.toFixed(5)}, ${editorCoords.lng.toFixed(5)}` : '搜索并选择地点，或在地图上点选。';
+      const locationDetails = document.getElementById('editorLocationDetails');
+      locationDetails.hidden = !editorCoords;
+      if (!editorCoords) locationDetails.open = false;
+      document.getElementById('coordCaption').textContent = editorCoords ? `${editorCoords.lat.toFixed(5)}, ${editorCoords.lng.toFixed(5)}` : '';
       const details = document.getElementById('editorMapDetails');
       details.hidden = !editorCoords;
       if (editorCoords) details.href = googlePlaceUrl({ ...editorCoords, address: form.elements.address.value });
@@ -1548,6 +1560,7 @@
     }
     function openEditor(place = null, coords = null) {
       editingId = place?.id || null;
+      document.getElementById('editorLocationDetails').open = false;
       editorCoords = place ? { lat: Number(place.lat), lng: Number(place.lng), locationAccuracy: place.locationAccuracy } : coords;
       document.getElementById('dialogTitle').textContent = place ? '编辑地点' : '添加地点';
       document.getElementById('deleteBtn').hidden = !place;

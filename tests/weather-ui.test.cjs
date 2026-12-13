@@ -66,16 +66,20 @@ test('upstream failures are visible and cannot produce recommendations or probab
   f.panel.render(); assert.match(f.host.innerHTML, /天气请求超时/); assert.match(f.host.innerHTML, /加载失败/);
   assert.doesNotMatch(f.host.innerHTML, /较佳候选/); assert.equal(f.loads.length, 0);
 });
-test('complete forecasts render scores, conservative metrics, and a real candidate recommendation', () => {
+test('complete forecasts show the selected viewing window once with scores and conservative metrics', () => {
   const time = W.FUJI_DAYS.flatMap(date => [7, 8, 9].map(hour => `${date}T0${hour}:00`));
   const data = { daily: { time: W.FUJI_DAYS, weather_code: [0, 1, 2, 3], temperature_2m_min: [0, 1, 2, 3], temperature_2m_max: [8, 9, 10, 11] },
     hourly: { time, cloud_cover: time.map(() => 10), cloud_cover_low: time.map(() => 5), visibility: time.map(() => 30000), precipitation_probability: time.map(() => 10), precipitation: time.map(() => 0), is_day: time.map(() => 1) } };
   const state = { status: 'ready', date: '2027-02-10', data, fetchedAt: Date.parse('2027-02-10T12:00:00+09:00'), stale: false };
   const f = setup({ now: state.fetchedAt, read: () => state }); f.panel.render();
-  assert.match(f.host.innerHTML, /较佳候选 2\/18 · 07:00–10:00/);
+  assert.match(f.host.innerHTML, /2\/18 较好时段 07:00–10:00/);
+  assert.equal((f.host.innerHTML.match(/07:00–10:00/g) || []).length, 1);
   assert.match(f.host.innerHTML, /已覆盖 4\/4 个候选日/);
   assert.match(f.host.innerHTML, /30 km/);
   assert.equal(f.loads.length, 0);
+  f.nodes.get('2027-02-19')();
+  assert.match(f.host.innerHTML, /2\/19 较好时段 07:00–10:00/);
+  assert.match(f.host.innerHTML, /较佳候选 2\/18 · 07:00–10:00/);
   state.stale = true; f.panel.render();
   assert.doesNotMatch(f.host.innerHTML, /较佳候选/);
   assert.match(f.host.innerHTML, /旧数据/);

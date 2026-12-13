@@ -36,8 +36,8 @@
       const available = values.filter(item => item.result).sort((a, b) => b.result.score - a.result.score);
       const best = available[0], selected = fujiResult(viewDate), r = range(viewDate);
       const anyInRange = candidateDays().some(date => range(date).status === 'available');
-      let recommendation = `比较行程内的见山条件`;
-      if (best) recommendation = best.result.grade === 'good' ? `较佳候选 ${shortDate(best.date)} · ${best.result.start}–${best.result.end}` : `已覆盖日期暂无明显好窗口${best.result.grade === 'fair' ? ` · ${shortDate(best.date)} 可备选` : ''}`;
+      let recommendation = '';
+      if (best && best.date !== viewDate) recommendation = best.result.grade === 'good' ? `较佳候选 ${shortDate(best.date)} · ${best.result.start}–${best.result.end}` : `已覆盖日期暂无明显好窗口${best.result.grade === 'fair' ? ` · ${shortDate(best.date)} 可备选` : ''}`;
       let message = r.status !== 'available' ? pendingText(viewDate) : state.status === 'error' ? escape(state.error) :
         state.status === 'ready' && !state.stale ? '该日白天三小时连续数据不足，暂不评分' : '正在读取云量、能见度与降水…';
       if (selected) message = `${shortDate(viewDate)} 较好时段 ${selected.start}–${selected.end} · 日本时间`;
@@ -45,8 +45,8 @@
         <div class="weather-heading"><div><h3 id="fujiTitle">富士見予報</h3></div><span class="fuji-badge">${selected ? labels[selected.grade] : '等待预报'}</span></div>
         <a class="fuji-site-link app-link" href="https://www.fuji-san.info/ja/index.html" target="_blank" rel="noopener noreferrer"><img class="app-icon" src="assets/fuji-san.ico" alt="" aria-hidden="true"><span>查看富士見予報网站</span></a>
         <label class="fuji-location">观景方向<select data-fuji-spot aria-label="富士山观景地点">${W.FUJI_SPOTS.map(item => `<option value="${item.id}" ${spot.id === item.id ? 'selected' : ''}>${item.name}</option>`).join('')}</select></label>
-        ${selected ? `<div class="fuji-scene"><div class="fuji-scene-caption"><strong>${selected.score}<small> / 100 参考分</small></strong><span>${labels[selected.grade]} · ${escape(spot.name)}方向</span></div></div>` : ''}
-        <p class="fuji-recommendation">${recommendation}</p>
+        ${selected ? `<div class="fuji-scene"><div class="fuji-scene-caption"><strong>${selected.score}<small> / 100 参考分</small></strong></div></div>` : ''}
+        ${recommendation ? `<p class="fuji-recommendation">${recommendation}</p>` : ''}
         <p class="weather-meta">${best ? `已覆盖 ${available.length}/${candidateDays().length} 个候选日 · ${range(best.date).text}` : '未来 16 天（含今天） · 远期仅看趋势'}</p>
         <div class="fuji-days" role="group" aria-label="富士山候选日期">${values.map(({ date, result }) => `<button type="button" class="fuji-day ${result?.grade || 'waiting'} ${date === viewDate ? 'selected' : ''}" data-fuji-date="${date}" aria-pressed="${date === viewDate}"><strong>${shortDate(date)}</strong><span>${result ? labels[result.grade] : range(date).status === 'available' ? state.status === 'error' ? '加载失败' : state.status === 'ready' ? '数据不足' : '加载中' : range(date).text}</span><b>${result ? `${result.score} 分` : '—'}</b><i class="fuji-meter"><i style="width:${result ? result.score : 0}%"></i></i></button>`).join('')}</div>
         <p class="fuji-window" role="status">${message}</p>
