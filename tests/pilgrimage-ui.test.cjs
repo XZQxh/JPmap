@@ -65,3 +65,60 @@ test('changing followed works cancels outstanding requests and stores only work 
   const saved = JSON.parse(storage.get('works'));
   assert.deepEqual(Object.keys(saved[0]).sort(), ['enabled', 'id', 'name']);
 });
+
+test('Bangumi keyword search lets the user pick an anime and persist its ID', async () => {
+  const { context, elements, element, storage } = harness();
+  let request;
+  context.pilgrimClient = pilgrimage.createClient({ fetchFn: async (url, opts) => {
+    request = { url, method: opts.method, body: JSON.parse(opts.body) };
+    return { ok: true, json: async () => ({ data: [{ id: 1424, name_cn: '轻音少女', name: 'けいおん！', date: '2009-04-02' }] }) };
+  } });
+  const button = element();
+  context.document.createElement = () => ({ ...element(), querySelector: () => button });
+  let result;
+  elements.get('workMatches').appendChild = row => { result = row; };
+  elements.get('workInput').value = '轻音';
+  await elements.get('workForm').handlers.submit({ preventDefault() {} });
+  assert.equal(request.method, 'POST');
+  assert.equal(new URL(request.url).origin, 'https://api.bgm.tv');
+  assert.equal(request.body.keyword, '轻音');
+  assert.deepEqual(request.body.filter.type, [2]);
+  assert.match(result.innerHTML, /轻音少女.*けいおん！.*2009/);
+  button.handlers.click();
+  assert.deepEqual(JSON.parse(storage.get('works'))[1], { id: 1424, name: '轻音少女', enabled: true });
+});
+
+test('changing the keyword cancels late search results and restores direct ID entry', async () => {
+  const { context, elements } = harness();
+  let resolve, signal;
+  context.pilgrimClient.searchWorks = (_, s) => { signal = s; return new Promise(done => { resolve = done; }); };
+  const input = elements.get('workInput');
+  const submit = () => elements.get('workForm').handlers.submit({ preventDefault() {} });
+  input.value = '轻音';
+  const pending = submit();
+  input.value = 'https://bgm.tv/subject/1424';
+  input.handlers.input();
+  assert.ok(signal.aborted);
+  resolve([]);
+  await pending;
+  assert.equal(elements.get('workMatches').textContent, '');
+  await submit();
+  assert.equal(context.followedWorks[1].id, 1424);
+});
+
+test('blank map clicks skip the editor while MapLibre is dismissing a popup', () => {
+  const start = html.indexOf("    map?.on('click', e => {");
+  let click, popup = true, edits = 0;
+  const map = { on: (_, handler) => { click = handler; }, getContainer: () => ({ querySelector: () => popup }) };
+  const document = { getElementById: () => ({ hidden: true }), querySelector: selector =>
+    selector === '.map-card' ? { classList: { contains: () => false } } : null };
+  vm.runInNewContext(html.slice(start, html.indexOf("    document.getElementById('mapAddBtn')", start)), {
+    map, document, openEditor: () => edits++
+  });
+  const event = { originalEvent: { target: { closest: () => null } }, lngLat: origin };
+  click(event);
+  assert.equal(edits, 0);
+  popup = false;
+  click(event);
+  assert.equal(edits, 1);
+});

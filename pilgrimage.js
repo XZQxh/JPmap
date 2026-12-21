@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
   const API = 'https://api.anitabi.cn';
-  const RADIUS_KM = 2;
+  const RADIUS_KM = 5;
   const DEFAULT_WORKS = [
     { id: 115908, name: '吹响吧！上低音号' },
     { id: 1424, name: '轻音少女' },
@@ -68,21 +68,31 @@
   }
   function createClient({ fetchFn = (...args) => root.fetch(...args), now = Date.now, timeoutMs = 15000 } = {}) {
     const cache = new Map();
-    async function json(path, signal) {
+    async function json(path, signal, { base = API, service = 'Anitabi', ...options } = {}) {
       signal?.throwIfAborted();
       const controller = new AbortController();
       const abort = () => controller.abort(); signal?.addEventListener('abort', abort, { once: true });
       const timer = setTimeout(abort, timeoutMs);
       try {
-        const response = await fetchFn(API + path, { signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
-        if (!response.ok) throw new Error(`Anitabi 返回 HTTP ${response.status}`);
+        const response = await fetchFn(base + path, { ...options, signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+        if (!response.ok) throw new Error(`${service} 返回 HTTP ${response.status}`);
         return await response.json();
       } catch (error) {
         if (signal?.aborted) throw new DOMException('已取消查询', 'AbortError');
-        if (error.name === 'AbortError') throw new Error('Anitabi 请求超时');
-        if (error instanceof TypeError) throw new Error('无法连接 Anitabi，请检查网络或接口的跨域访问限制');
+        if (error.name === 'AbortError') throw new Error(`${service} 请求超时`);
+        if (error instanceof TypeError) throw new Error(`无法连接 ${service}，请检查网络或稍后重试`);
         throw error;
       } finally { clearTimeout(timer); signal?.removeEventListener('abort', abort); }
+    }
+    async function searchWorks(keyword, signal) {
+      const result = await json('/v0/search/subjects?limit=12', signal, {
+        base: 'https://api.bgm.tv', service: 'Bangumi', method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ keyword: keyword.trim(), sort: 'match', filter: { type: [2], nsfw: false } })
+      });
+      if (!Array.isArray(result?.data)) throw new Error('Bangumi 搜索结果格式异常');
+      return result.data.filter(item => Number.isSafeInteger(item?.id) && workId(item.id) && (item.name_cn || item.name))
+        .map(item => ({ id: item.id, name: String(item.name_cn || item.name), original: item.name, date: item.date }));
     }
     async function loadWork(entry, signal) {
       const id = workId(entry.id); if (!id) throw new Error('无效的作品 ID');
@@ -98,7 +108,6 @@
       const normalized = normalizePoints(work, points);
       const warnings = [];
       if (metadataError) warnings.push('作品资料未加载，颜色使用备用色');
-      if (Number.isFinite(lite.pointsLength) && points.length < lite.pointsLength) warnings.push(`接口仅返回 ${points.length}/${lite.pointsLength} 个点位`);
       if (normalized.invalid) warnings.push(`${normalized.invalid} 个点位缺少有效坐标`);
       const value = { work, rows: normalized.rows, warnings, fetchedAt: now() };
       if (!metadataError) cache.set(id, { at: now(), value });
@@ -121,7 +130,7 @@
       await Promise.all([worker(), worker()]); signal?.throwIfAborted();
       return { rows: withinRadius(works.flatMap(work => work.rows), origin), works, failures };
     }
-    return { search, clearCache: () => cache.clear() };
+    return { search, searchWorks, clearCache: () => cache.clear() };
   }
   const api = { DEFAULT_WORKS, RADIUS_KM, workId, position, color, distanceKm, subjectUrl, safeUrl, thumbnail, normalizePoints, withinRadius, createClient };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

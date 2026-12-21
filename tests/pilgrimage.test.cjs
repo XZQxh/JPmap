@@ -11,9 +11,9 @@ test('Anitabi coordinate order is lat,lng and malformed coordinates are rejected
   assert.deepEqual(pilgrimage.position([34.89, 135.8]), origin);
   for (const geo of [[135.8, 34.89], [null, 135.8], ['34.89', 135.8], [NaN, 0], [], null]) assert.equal(pilgrimage.position(geo), null);
 });
-test('search strictly includes 2 km, excludes just outside, and sorts by distance', () => {
+test('search strictly includes 5 km, excludes just outside, and sorts by distance', () => {
   const delta = km => km / 6371.0088 * 180 / Math.PI;
-  const rows = [point('outside', origin.lat + delta(2.0001)), point('boundary', origin.lat + delta(2 - 1e-9)), point('near')];
+  const rows = [point('outside', origin.lat + delta(5.0001)), point('boundary', origin.lat + delta(5 - 1e-9)), point('near')];
   const normalized = pilgrimage.normalizePoints({ ...entry, color: '#02a7bd' }, rows).rows;
   assert.deepEqual(pilgrimage.withinRadius(normalized, origin).map(row => row.id), ['near', 'boundary']);
 });
@@ -50,10 +50,10 @@ test('a failed work is reported separately and never replaced by ten lite points
   assert.equal(result.failures.length, 1); assert.match(result.failures[0].message, /403/);
   assert.equal(result.works.length, 1); assert.equal(result.rows[0].workId, 328609);
 });
-test('truncated responses and invalid point coordinates produce coverage warnings', async () => {
+test('invalid coordinates warn without reporting point count differences', async () => {
   const client = pilgrimage.createClient({ fetchFn: async url => response(url.endsWith('/lite') ? { ...metadata, pointsLength: 577 } : [point('good'), { id: 'bad', geo: [null, 0] }]) });
   const result = await client.search(origin, [entry]);
-  assert.match(result.works[0].warnings.join(' '), /2\/577/);
+  assert.doesNotMatch(result.works[0].warnings.join(' '), /2\/577/);
   assert.match(result.works[0].warnings.join(' '), /有效坐标/);
 });
 test('cancellation stops queued work and cannot return a misleading empty success', async () => {

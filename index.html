@@ -146,6 +146,11 @@
     .work-item label { flex: 1; display: flex; align-items: center; gap: 7px; overflow-wrap: anywhere; }
     .work-item input { accent-color: #796195; }
     .work-item button { border: 0; background: transparent; color: #85768f; padding: 7px; }
+    #workMatches { max-height: 280px; overflow-y: auto; }
+    #workMatches span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    #workMatches small { display: block; color: var(--muted); }
+    #workMatches button { color: #624585; font-weight: 600; }
+    #workMatches button:disabled { color: var(--muted); }
     .work-add { display: flex; gap: 7px; margin: 10px 0; }
     .work-add input { width: 0; flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 6px; padding: 9px; font-size: 16px; }
     .work-add button { padding: 9px; }
@@ -375,6 +380,20 @@
       .map-notice { top: 108px; font-size: 12px; }
       .map-legend { left: 9px; bottom: 38px; max-height: 58px; }
       .legend-item { font-size: 12px; padding: 4px 7px; }
+      #map { container-type: size; }
+      .pilgrim-popup { width: min(240px, 100cqw - 24px); }
+      .pilgrim-popup .maplibregl-popup-content { padding: 10px 12px; }
+      .pilgrim-popup .arcade-card {
+        margin: 0; padding: 0; border: 0; overflow-wrap: anywhere;
+        max-height: min(200px, 100cqh - 100px); overflow-y: auto;
+      }
+      .pilgrim-popup .work-badge { display: flex; margin: 0 18px 2px 0; font-size: 12px; }
+      .pilgrim-popup h4 { font-size: 12px; margin: 0; }
+      .pilgrim-popup p { margin: 2px 0; color: var(--muted); }
+      .pilgrim-popup .pilgrim-image { display: none; }
+      .pilgrim-popup .nav-links { gap: 4px 8px; margin-top: 6px; align-items: center; }
+      .pilgrim-popup .nav-link, .pilgrim-popup .button { font-size: 12px; padding: 7px 8px; }
+      .pilgrim-popup .place-nav { margin: 0; font-size: 12px; }
       .maplibregl-ctrl-group button { width: 36px; height: 36px; }
       .maplibregl-ctrl-attrib { max-width: calc(100vw - 28px); font-size: 12px; line-height: 15px; }
       .side-card { position: fixed; z-index: 1000; left: 8px; right: 8px; bottom: max(5px, env(safe-area-inset-bottom)); height: 58px; min-height: 0; border-radius: 12px 12px 8px 8px; box-shadow: 0 -5px 20px #203b3012;  }
@@ -522,10 +541,12 @@
           <section class="mai-panel pilgrim-panel" id="pilgrimPanel" hidden aria-label="附近巡礼圣地">
             <div class="mai-heading"><h3><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-clapperboard"></use></svg>附近巡礼圣地</h3><button class="close-btn" type="button" id="closePilgrimBtn" aria-label="收起附近圣地"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg></button></div>
             <p class="mai-status" id="pilgrimStatus" role="status"></p>
-            <p class="nav-note">勾选作品 · 直线距离 2 km 内</p>
+            <p class="nav-note">勾选作品 · 直线距离 5 km 内</p>
             <details class="work-settings"><summary>管理关注作品 <span id="workCount"></span></summary>
               <div id="workList"></div>
-              <form class="work-add" id="workForm"><input id="workInput" required maxlength="200" aria-label="作品 ID 或 Bangumi / Anitabi 作品链接" placeholder="作品 ID 或 Bangumi / Anitabi 链接"><button type="submit" class="button secondary">添加</button></form>
+              <form class="work-add" id="workForm"><input id="workInput" required maxlength="200" aria-label="Bangumi 作品关键词、ID 或链接" placeholder="作品关键词、ID 或链接"><button id="workSubmit" type="submit" class="button secondary">搜索</button></form>
+              <div id="workMatches" aria-live="polite"></div>
+              <p class="nav-note">用关键词搜索 Bangumi 动画，或粘贴作品 ID、Bangumi / Anitabi 链接直接添加。</p>
               <p class="nav-note">最多 20 部；续作、剧场版需单独添加。</p>
             </details>
             <button class="button secondary" type="button" id="refreshPilgrimBtn">刷新并重查</button>
@@ -1007,6 +1028,7 @@
       document.getElementById('pilgrimBtnLabel').textContent = busy ? '查找中…' : '找找圣地';
     }
     function closePilgrims(redraw = true) {
+      clearWorkMatches();
       pilgrimJob++; pilgrimController?.abort(); pilgrimController = null;
       pilgrimView.active = false; pilgrimView.origin = null; pilgrimView.rows = []; pilgrimView.works = [];
       clearPilgrimMarkers(); document.getElementById('pilgrimPanel').hidden = true;
@@ -1014,10 +1036,10 @@
     }
     function updatePilgrimMapLabels() {
       if (!pilgrimView.active) return;
-      document.getElementById('map-kicker').textContent = '找找圣地 · 关注作品 · 2 km';
+      document.getElementById('map-kicker').textContent = '找找圣地 · 关注作品 · 5 km';
       document.getElementById('map-heading').textContent = pilgrimView.fromMapCenter ? '地图中心附近' : '当前位置附近';
       const works = pilgrimView.works.filter(({ work }) => !pilgrimView.filter || String(work.id) === pilgrimView.filter);
-      document.getElementById('mapLegend').innerHTML = works.map(({ work }) => `<span class="legend-item"><i class="legend-dot" style="--dot:${pilgrimage.color(work.color, work.id)}"></i>${escapeHtml(work.name)}</span>`).join('') || '<span class="legend-item">✦ 关注作品 · 2 km</span>';
+      document.getElementById('mapLegend').innerHTML = works.map(({ work }) => `<span class="legend-item"><i class="legend-dot" style="--dot:${pilgrimage.color(work.color, work.id)}"></i>${escapeHtml(work.name)}</span>`).join('') || '<span class="legend-item">✦ 关注作品 · 5 km</span>';
     }
     function pilgrimActions(row) {
       return `<div class="nav-links">${navLink('Google 地图导航', row)}<a class="place-nav" href="${escapeHtml(row.sourceUrl)}" target="_blank" rel="noopener noreferrer">Anitabi 作品地图</a><button class="button secondary" type="button" data-add-pilgrim="${escapeHtml(row.key)}">加入${selectedDay === 'unscheduled' ? '未排期' : '当天计划'}</button></div>`;
@@ -1053,13 +1075,25 @@
       clearPilgrimMarkers();
       if (!map || !pilgrimView.active || !pilgrimView.origin) return;
       const origin = pilgrimView.origin;
-      const dot = document.createElement('div'); dot.className = 'query-location-dot'; dot.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-crosshair"></use></svg>'; dot.title = '本次圣地查询中心 · 直线 2 km';
+      const dot = document.createElement('div'); dot.className = 'query-location-dot'; dot.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-crosshair"></use></svg>'; dot.title = '本次圣地查询中心 · 直线 5 km';
       pilgrimOriginMarker = new maplibregl.Marker({ element: dot }).setLngLat([origin.lng, origin.lat]).addTo(map);
       const bounds = [[origin.lat, origin.lng]];
       filteredPilgrims().forEach(row => {
         const content = document.createElement('div'); content.className = 'arcade-card'; content.innerHTML = pilgrimBody(row); bindPilgrimActions(content);
+        const popup = new maplibregl.Popup({ className: 'pilgrim-popup', offset: 30, maxWidth: '310px' }).setDOMContent(content);
+        popup.on('open', () => requestAnimationFrame(() => {
+          if (!popup.isOpen() || !matchMedia('(max-width: 850px)').matches) return;
+          const box = popup.getElement().getBoundingClientRect();
+          const frame = map.getContainer().getBoundingClientRect();
+          const clippedX = box.left < frame.left || box.right > frame.right;
+          const clippedY = box.top < frame.top || box.bottom > frame.bottom;
+          if (!clippedX && !clippedY) return;
+          // Leave room above the pin so MapLibre won't flip the popup on short maps.
+          const pin = map.project(popup.getLngLat());
+          map.panBy([clippedX ? pin.x - frame.width / 2 : 0, clippedY ? pin.y - frame.height + 20 : 0], { duration: 0 });
+        }));
         pilgrimMarkers.push(new maplibregl.Marker({ element: pinIcon('anime', false, `${row.workName} · ${row.name}`, row.workColor), anchor: 'bottom' })
-          .setLngLat([row.lng, row.lat]).setPopup(new maplibregl.Popup({ offset: 30, maxWidth: '310px' }).setDOMContent(content)).addTo(map));
+          .setLngLat([row.lng, row.lat]).setPopup(popup).addTo(map));
         bounds.push([row.lat, row.lng]);
       });
       if (focus) {
@@ -1109,7 +1143,7 @@
         pilgrimView.rows = result.rows; pilgrimView.works = result.works;
         const warnings = result.works.flatMap(item => item.warnings.map(warning => `${item.work.name}：${warning}`));
         if (result.works.length) {
-          status.textContent = `${useMapCenter ? '地图中心' : '当前位置'} · 2 km 内 ${result.rows.length} 个圣地${result.failures.length ? ' · 部分作品读取失败，结果不完整' : ''}${warnings.length ? ' · 部分资料不完整' : ''}`;
+          status.textContent = `${useMapCenter ? '地图中心' : '当前位置'} · 5 km 内 ${result.rows.length} 个圣地${result.failures.length ? ' · 部分作品读取失败，结果不完整' : ''}${warnings.length ? ' · 部分资料不完整' : ''}`;
         } else status.textContent = '未能读取 Anitabi 数据，无法判断附近是否有圣地。请稍后刷新来源数据重试，或打开下方作品地图。';
         const results = document.getElementById('pilgrimResults');
         const filter = document.getElementById('workFilter');
@@ -1133,12 +1167,57 @@
     document.getElementById('refreshPilgrimBtn').addEventListener('click', () => { pilgrimClient?.clearCache(); searchPilgrims(pilgrimView.fromMapCenter); });
     document.getElementById('workFilter').addEventListener('change', event => { pilgrimView.filter = event.target.value; pilgrimView.shown = 30; renderPilgrimResults(); renderPilgrimMarkers(); updatePilgrimMapLabels(); });
     document.getElementById('morePilgrimBtn').addEventListener('click', () => { pilgrimView.shown += 30; renderPilgrimResults(); });
-    document.getElementById('workForm').addEventListener('submit', event => {
-      event.preventDefault(); const input = document.getElementById('workInput'), id = pilgrimage?.workId(input.value);
-      if (!id) { showToast('请输入有效的作品数字 ID 或完整的 Bangumi / Anitabi 作品链接'); return; }
+    const workInput = document.getElementById('workInput');
+    const workMatches = document.getElementById('workMatches');
+    let workController = null;
+    function clearWorkMatches() {
+      workController?.abort();
+      workController = null;
+      workMatches.textContent = '';
+      document.getElementById('workSubmit').textContent = pilgrimage?.workId(workInput.value) ? '添加' : '搜索';
+    }
+    function followWork(id, name) {
       if (followedWorks.some(work => work.id === id)) { showToast('这部作品已在关注列表中'); return; }
       if (followedWorks.length >= 20) { showToast('最多关注 20 部作品，请先移除暂不需要的作品'); return; }
-      followedWorks.push({ id, name: `作品 ${id}`, enabled: true }); input.value = ''; changeWorks(); showToast('已添加作品，查找时将读取名称与点位');
+      followedWorks.push({ id, name: name || `作品 ${id}`, enabled: true });
+      workInput.value = '';
+      clearWorkMatches();
+      changeWorks();
+      showToast('已添加作品，重新查找即可查看附近圣地');
+    }
+    workInput.addEventListener('input', clearWorkMatches);
+    document.getElementById('workForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      clearWorkMatches();
+      const keyword = workInput.value.trim();
+      if (!keyword || !pilgrimClient) return;
+      const id = pilgrimage.workId(keyword);
+      if (id) return followWork(id);
+      if (/^[a-z][a-z0-9+.-]*:/i.test(keyword) && keyword.includes('://')) {
+        workMatches.textContent = '请使用 Bangumi 或 Anitabi 作品链接。';
+        return;
+      }
+      const controller = new AbortController();
+      workController = controller;
+      workMatches.textContent = '正在搜索 Bangumi…';
+      try {
+        const matches = await pilgrimClient.searchWorks(keyword, controller.signal);
+        if (controller.signal.aborted) return;
+        workMatches.textContent = matches.length ? '' : '没找到动画，试试更短的关键词或日文名。';
+        for (const work of matches) {
+          const row = document.createElement('div');
+          row.className = 'work-item';
+          const info = [work.original !== work.name && work.original, work.date, '#' + work.id].filter(Boolean).join(' · ');
+          const followed = followedWorks.some(item => item.id === work.id);
+          row.innerHTML = `<span>${escapeHtml(work.name)}<small>${escapeHtml(info)}</small></span><button type="button" ${followed ? 'disabled' : ''}>${followed ? '已关注' : '添加'}</button>`;
+          row.querySelector('button').addEventListener('click', () => followWork(work.id, work.name));
+          workMatches.appendChild(row);
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) workMatches.textContent = 'Bangumi 搜索失败，请稍后重试或直接输入作品 ID。';
+      } finally {
+        if (workController === controller) workController = null;
+      }
     });
     renderWorkSettings(); setPilgrimBusy(false);
 
@@ -1649,6 +1728,8 @@
         closeSearchMenus(); setMobileMapOptionsOpen(false); setMapDatePickerOpen(false); return;
       }
       if (e.originalEvent.target.closest('.pin-button, .maplibregl-popup')) return;
+      // MapLibre closes open popups later in this same click event.
+      if (map.getContainer().querySelector('.maplibregl-popup')) return;
       const coords = { lat: e.lngLat.lat, lng: e.lngLat.lng };
       openEditor(null, coords);
     });
