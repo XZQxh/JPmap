@@ -86,6 +86,8 @@
     .map-label small { display: block; color: var(--muted); font-size: 12px; margin-bottom: 3px; }
     .map-label strong { font-size: 14px; }
     .map-action { border-radius: 8px; padding: 0 14px; color: var(--green); font-weight: 650; }
+    .map-action.compass { align-self: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; }
+    .compass svg { width: 32px; height: 32px; }
     .map-legend { position: absolute; z-index: 500; left: 16px; bottom: 36px; display: flex; gap: 6px; flex-wrap: wrap; max-width: calc(100% - 85px); }
     .legend-item { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; background: white; font-size: 12px; color: #3a4640; }
     .legend-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
@@ -349,23 +351,38 @@
       .theme-button-label { display: none; }
       .trip-badge { padding: 5px 7px; border: 0; background: transparent; }
       .datebar { flex: 0 0 44px; gap: 4px; padding: 0; margin-bottom: 0; border-bottom: 0; touch-action: pan-x; }
-      .date-chip { min-width: 45px; padding: 5px 7px; border-radius: 12px; }
+      .date-chip { min-width: 45px; padding: 2px 7px; border-radius: 12px; line-height: 1.2; }
       .date-chip span { font-size: 12px; margin-bottom: 2px; }
       .date-chip strong { font-size: 14px; }
       .date-chip.unscheduled { min-width: 72px; }
-      .explore-tools { position: relative; flex: 0 0 auto; flex-wrap: wrap; gap: 6px; margin: 0; min-width: 0; }
+      .app { position: relative; }
+      .topbar { padding-right: 86px; }
+      .brand { flex-shrink: 0; }
+      .trip-meta, .trip-badge { min-width: 0; }
+      .trip-badge .trip-dates-button { display: block; }
+      .theme-button { flex-shrink: 0; }
+      #cloudBtn { top: max(7px, env(safe-area-inset-top)); right: 8px; bottom: auto; height: 32px; }
+      .datebar { z-index: 501; }
+      .explore-tools { z-index: 900; display: grid; grid-template-columns: 40px repeat(3, minmax(0, 1fr)); flex: none; gap: 5px; margin: 0; }
       .mobile-only { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
       .tool-button { min-height: 40px; padding: 7px 10px; border-radius: 8px; font-size: 14px; }
       #liveLocationBtn { flex: 0 0 40px; width: 40px; padding: 0; }
       #liveLocationBtn .location-label { display: none; }
-      .position-status { min-width: 0; flex: 1 0 100%; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .search-groups { gap: 6px; }
+      .explore-tools .position-status { grid-column: 1 / -1; min-width: 0; min-height: 0; padding: 3px 8px; background: var(--surface); border-radius: 6px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .search-groups { display: contents; }
+      .explore-tools :is(#weatherBtn, summary) { width: 100%; gap: 4px; padding: 0 2px; font-size: clamp(12px, 3.6vw, 14px); white-space: nowrap; }
+      .explore-tools :is(#liveLocationBtn, #weatherBtn, summary) { box-shadow: 0 2px 6px #18251d12; }
+      .search-menu:first-child .search-origins { left: 50%; transform: translateX(-50%); }
       .search-menu:last-child .search-origins { left: auto; right: 0; }
       .search-origins .tool-button { min-height: 44px; }
       .layout { position: relative; display: block; flex: 1 1 0; min-height: 0; height: auto; }
-      .map-card { position: absolute; inset: 0 0 58px; min-height: 0; border-radius: 12px; }
-      .map-top { top: 9px; left: 9px; right: 9px; align-items: flex-start; gap: 6px; }
-      .map-date-picker { max-width: calc(100% - 190px); }
+      .map-card { position: absolute; inset: -76px -8px 58px; min-height: 0; border: 0; border-radius: 0 0 12px 12px; }
+      body:not(.map-fullscreen) .map-card { background: transparent; }
+      body:not(.map-fullscreen) #map { mask-image: linear-gradient(transparent, #000 106px); }
+      .map-top { top: 78px; left: 8px; right: 8px; align-items: flex-start; gap: 6px; }
+      .map-date-picker { flex: 0 1 auto; }
+      .map-label small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      .map-top-actions { flex-shrink: 0; }
       .map-label { padding: 7px 9px; border-radius: 8px; }
       .map-label small { font-size: 12px; margin-bottom: 2px; }
       .map-label strong { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -373,11 +390,12 @@
       #mobileMapOptionsBtn { width: 40px; padding: 0; font-size: 22px; }
       #mapFullscreenBtn { width: 40px; padding: 0; }
       #mapFullscreenLabel { display: none; }
-      .map-options { display: none; top: 62px; left: auto; right: 9px; padding: 8px; gap: 6px; }
+      .map-options { display: none; top: 134px; left: auto; right: 9px; padding: 8px; gap: 6px; }
       .map-settings-open .map-options { display: flex; }
       .map-options select { font-size: 14px; max-width: 120px; min-height: 32px; }
       .map-options label { min-height: 32px; font-size: 12px; }
       .map-notice { top: 108px; font-size: 12px; }
+      body:not(.map-fullscreen) .map-notice { top: 134px; }
       .map-legend { left: 9px; bottom: 38px; max-height: 58px; }
       .legend-item { font-size: 12px; padding: 4px 7px; }
       #map { container-type: size; }
@@ -426,8 +444,22 @@
       .toast { max-width: calc(100vw - 24px); width: max-content; border-radius: 12px; }
       .field input, .field select, .field textarea, .work-add input { font-size: 16px; }
     }
+    @media (max-width: 460px) {
+      .trip-badge { padding: 0; }
+      .trip-badge .trip-dates-button { font-size: 0; }
+      .trip-dates-button::after { content: attr(data-compact); white-space: pre; font-size: 12px; line-height: 1.2; }
+    }
+    @media (max-width: 355px) {
+      .brand, .trip-meta, .topbar { gap: 4px; }
+      .brand h1 { font-size: 12px; }
+      .trip-dates-button::after { font-size: 11px; }
+      .map-label { padding-inline: 6px; }
+      .map-label strong { font-size: 12px; }
+    }
     @media (max-width: 850px) and (max-height: 520px) {
       .topbar { display: none; }
+      #cloudBtn { top: 56px; }
+      .explore-tools { padding-right: 86px; }
       .app { gap: 4px; }
       .side-head { display: none; }
     }
@@ -511,6 +543,12 @@
             <div class="map-date-options" id="mapDateOptions" role="group" aria-label="选择地图行程日期" hidden></div>
           </div>
           <div class="map-top-actions">
+            <button class="map-action compass" id="compassBtn" type="button" aria-label="恢复正北朝上" title="恢复正北朝上">
+              <svg viewBox="0 0 32 32" aria-hidden="true">
+                <path fill="#d84747" d="M13 8V1h1.5l3 4.5V1H19v7h-1.5l-3-4.5V8zM16 9l5 10-5-2-5 2z"/>
+                <path fill="#52667b" d="M16 30l5-11-5-2-5 2z"/>
+              </svg>
+            </button>
             <button class="map-action mobile-only" id="mobileMapOptionsBtn" type="button" aria-label="地图设置" aria-expanded="false" aria-controls="mapOptions"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-settings"></use></svg></button>
             <button class="map-action" id="mapFullscreenBtn" type="button" aria-label="全屏地图" title="全屏地图" aria-pressed="false" aria-controls="map"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-maximize"></use></svg><span id="mapFullscreenLabel">全屏</span></button>
             <button class="map-action" id="mapAddBtn" type="button" aria-label="在地图上添加地点"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-map-pin"></use></svg>添加</button>
@@ -829,6 +867,10 @@
         center: [135.50, 34.69], zoom: 11, minZoom: 5, maxZoom: 19,
         dragRotate: false, pitchWithRotate: false, attributionControl: false });
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+      const compass = document.getElementById('compassBtn');
+      const needle = compass.querySelector('svg');
+      map.on('rotate', () => { needle.style.transform = `rotate(${-map.getBearing()}deg)`; });
+      compass.addEventListener('click', () => map.resetNorth());
       map.addControl(new maplibregl.AttributionControl({ compact: false }), 'bottom-left');
       map.on('error', () => mapError('地图资源加载失败。请重试或切换淡色备用地图；行程与 Google 导航入口仍可使用。'));
       map.on('style.load', () => { styleReady = true; setRailVisibility(); drawFlightLine(); drawLocationAccuracy(); });
@@ -1319,7 +1361,10 @@
       clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
     }
     function refreshTripDates() {
-      document.getElementById('tripDatesBtn').textContent = trip ? `${trip.startDate} — ${trip.endDate}` : '设置行程日期';
+      const datesButton = document.getElementById('tripDatesBtn');
+      datesButton.textContent = trip ? `${trip.startDate} — ${trip.endDate}` : '设置行程日期';
+      datesButton.dataset.compact = trip ? `${trip.startDate}\n${trip.endDate}` : '设置行程日期';
+      datesButton.setAttribute('aria-label', datesButton.textContent);
       const mobileDate = document.getElementById('mobileSheetDate');
       mobileDate.innerHTML = `<option value="unscheduled">未排期</option>` + DAYS.map(d => `<option value="${d}">${dateLabel(d, true)}</option>`).join('');
       mobileDate.value = selectedDay;
@@ -1574,7 +1619,8 @@
       const sheet = document.querySelector('.side-card');
       const sheetHeight = Math.min(window.innerHeight * .56, 480);
       const obscured = mobile && !document.body.classList.contains('map-fullscreen') && sheet.classList.contains('sheet-open') && !sheet.classList.contains('sheet-full') ? Math.max(44, sheetHeight - 58 + 24) : 44;
-      const padding = mobile ? { top: 82, bottom: Math.min(obscured, Math.max(44, map.getContainer().clientHeight - 140)), left: 25, right: 25 } : { top: 135, bottom: 60, left: 45, right: 45 };
+      const top = document.body.classList.contains('map-fullscreen') ? 82 : 151;
+      const padding = mobile ? { top, bottom: Math.min(obscured, Math.max(44, map.getContainer().clientHeight - top - 58)), left: 25, right: 25 } : { top: 135, bottom: 60, left: 45, right: 45 };
       map.fitBounds(bounds, { padding, maxZoom, duration: 0 });
     }
     function renderAll() {
