@@ -64,6 +64,9 @@ test('flight notes persist independently, survive migration and are escaped when
   const details = c.flightDetails(flights[0]);
   assert.match(details, /&lt;\/textarea&gt;&lt;img onerror=bad&gt;/);
   assert.doesNotMatch(details, /<img onerror=bad>/);
+  const legacyDetails = c.flightDetails({ ...flights[0], note: '旧模板：抵达后前往大国町 Airbnb' });
+  assert.doesNotMatch(legacyDetails, /旧模板：抵达后前往大国町 Airbnb/);
+  assert.match(legacyDetails, /柜台 J，登机口 68/);
   c.saveFlightNote('ho1337', '');
   assert.equal(JSON.parse(stored)[0].personalNote, '');
   c.saveFlightNote('mm309', 'x'.repeat(600));
