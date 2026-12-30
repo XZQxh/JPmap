@@ -70,3 +70,35 @@ test('Anitabi timeouts are readable and failed responses are retried rather than
   assert.match((await client.search(origin, [entry])).failures[0].message, /超时/);
   await client.search(origin, [entry]); assert.equal(calls, 2);
 });
+
+test('withinRadius supports 2/5/15 km options, falls back to 5 km on invalid radius, and client reuses cache', async () => {
+  assert.deepEqual(pilgrimage.RADIUS_OPTIONS, [2, 5, 15]);
+  assert.equal(pilgrimage.RADIUS_KM, 5);
+  const delta = km => km / 6371.0088 * 180 / Math.PI;
+  const pts = [
+    point('d1', origin.lat + delta(1.0)),
+    point('d3', origin.lat + delta(3.0)),
+    point('d10', origin.lat + delta(10.0)),
+    point('d16', origin.lat + delta(16.0))
+  ];
+  const normalized = pilgrimage.normalizePoints({ ...entry, color: '#02a7bd' }, pts).rows;
+  assert.deepEqual(pilgrimage.withinRadius(normalized, origin, 2).map(r => r.id), ['d1']);
+  assert.deepEqual(pilgrimage.withinRadius(normalized, origin, 5).map(r => r.id), ['d1', 'd3']);
+  assert.deepEqual(pilgrimage.withinRadius(normalized, origin, 15).map(r => r.id), ['d1', 'd3', 'd10']);
+  for (const invalid of [undefined, null, NaN, 0, -5, Infinity]) {
+    assert.deepEqual(pilgrimage.withinRadius(normalized, origin, invalid).map(r => r.id), ['d1', 'd3']);
+  }
+
+  let calls = 0;
+  const client = pilgrimage.createClient({ fetchFn: async url => {
+    calls++;
+    return response(url.endsWith('/lite') ? metadata : pts);
+  } });
+  const r5 = await client.search(origin, [entry], { radiusKm: 5 });
+  const r15 = await client.search(origin, [entry], { radiusKm: 15 });
+  const r2 = await client.search(origin, [entry], { radiusKm: 2 });
+  assert.equal(calls, 2);
+  assert.deepEqual(r5.rows.map(r => r.id), ['d1', 'd3']);
+  assert.deepEqual(r15.rows.map(r => r.id), ['d1', 'd3', 'd10']);
+  assert.deepEqual(r2.rows.map(r => r.id), ['d1']);
+});

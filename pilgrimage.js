@@ -2,6 +2,7 @@
   'use strict';
   const API = 'https://api.anitabi.cn';
   const RADIUS_KM = 5;
+  const RADIUS_OPTIONS = [2, 5, 15];
   const DEFAULT_WORKS = [
     { id: 115908, name: '吹响吧！上低音号' },
     { id: 1424, name: '轻音少女' },
@@ -61,10 +62,11 @@
     }
     return { rows, invalid };
   }
-  function withinRadius(rows, origin) {
+  function withinRadius(rows, origin, radiusKm = RADIUS_KM) {
+    if (!Number.isFinite(radiusKm) || radiusKm <= 0) radiusKm = RADIUS_KM;
     if (!origin || !position([origin.lat, origin.lng])) throw new Error('无效的查询位置');
     return rows.map(row => ({ ...row, distanceKm: distanceKm(origin, row) }))
-      .filter(row => row.distanceKm <= RADIUS_KM).sort((a, b) => a.distanceKm - b.distanceKm || a.key.localeCompare(b.key));
+      .filter(row => row.distanceKm <= radiusKm).sort((a, b) => a.distanceKm - b.distanceKm || a.key.localeCompare(b.key));
   }
   function createClient({ fetchFn = (...args) => root.fetch(...args), now = Date.now, timeoutMs = 15000 } = {}) {
     const cache = new Map();
@@ -113,7 +115,7 @@
       if (!metadataError) cache.set(id, { at: now(), value });
       return value;
     }
-    async function search(origin, entries, { signal, onProgress = () => {} } = {}) {
+    async function search(origin, entries, { signal, onProgress = () => {}, radiusKm = RADIUS_KM } = {}) {
       if (!position([origin?.lat, origin?.lng])) throw new Error('无效的查询位置');
       const unique = [...new Map(entries.map(entry => [workId(entry.id), entry])).values()];
       if (!unique.length || unique.length > 20) throw new Error('请选择 1–20 部关注作品');
@@ -128,11 +130,11 @@
         }
       }
       await Promise.all([worker(), worker()]); signal?.throwIfAborted();
-      return { rows: withinRadius(works.flatMap(work => work.rows), origin), works, failures };
+      return { rows: withinRadius(works.flatMap(work => work.rows), origin, radiusKm), works, failures };
     }
     return { search, searchWorks, clearCache: () => cache.clear() };
   }
-  const api = { DEFAULT_WORKS, RADIUS_KM, workId, position, color, distanceKm, subjectUrl, safeUrl, thumbnail, normalizePoints, withinRadius, createClient };
+  const api = { DEFAULT_WORKS, RADIUS_KM, RADIUS_OPTIONS, workId, position, color, distanceKm, subjectUrl, safeUrl, thumbnail, normalizePoints, withinRadius, createClient };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.JP_PILGRIMAGE = api;
 })(typeof window !== 'undefined' ? window : globalThis);

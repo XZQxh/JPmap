@@ -301,7 +301,7 @@ test('all Maps entry points and booking links opt in, and the launcher is served
     assert.match(body, /data-app-link="google"/);
   }
   assert.match(html, /data-app-link="\$\{escapeHtml\(provider\)\}/);
-  assert.match(html, /<script src="app-links\.js\?v=20261123-wechat-3"><\/script>/);
+  assert.match(html, /<script src="app-links\.js(?:\?v=[^"]+)?"><\/script>/);
   assert.match(html, /JP_APP_LINKS\?\.bind\(document, window\)/);
   assert.ok(require('../scripts/public-files.cjs').includes('app-links.js'));
   for (const file of ['server.js', 'scripts/build-pages.cjs']) assert.match(require('./source.cjs')(file), /public-files\.cjs/);

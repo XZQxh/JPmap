@@ -34,4 +34,21 @@ test('optional airport codes, terminals and extras may stay empty, and draft sta
   const flight = F.create({ ...input, from: '', to: '', fromTerminal: '', toTerminal: '', confirmed: false, personalNote: '我的行李额度' }, trip, 'draft');
   assert.equal(flight.confirmed, false); assert.equal(flight.from, '');
   assert.equal(flight.personalNote, '我的行李额度');
+  assert.equal(flight.checkInCounter, '');
+  assert.equal(flight.gate, '');
+  assert.equal(flight.baggage, '');
+});
+
+test('boarding fields trim values, allow partial entry, and enforce max lengths', () => {
+  const full = F.create({ ...input, checkInCounter: '  H 岛 ', gate: ' D18 ', baggage: ' 3 号 ' }, trip, 'b1');
+  assert.equal(full.checkInCounter, 'H 岛');
+  assert.equal(full.gate, 'D18');
+  assert.equal(full.baggage, '3 号');
+  const partial = F.create({ ...input, gate: 'G5' }, trip, 'b2');
+  assert.equal(partial.gate, 'G5');
+  assert.equal(partial.checkInCounter, '');
+  assert.equal(partial.baggage, '');
+  assert.throws(() => F.create({ ...input, gate: 'X'.repeat(21) }, trip, 'b3'));
+  assert.throws(() => F.create({ ...input, checkInCounter: 'X'.repeat(31) }, trip, 'b4'));
+  assert.throws(() => F.create({ ...input, baggage: 'X'.repeat(31) }, trip, 'b5'));
 });

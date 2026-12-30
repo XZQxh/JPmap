@@ -11,5 +11,7 @@ module.exports = [
   'assets/agoda.png', 'assets/klook.png', 'assets/hopegoo.jpg', 'assets/tabelog.ico', 'assets/dining.svg',
   'assets/maimai.ico', 'assets/japan-atmosphere.webp', 'assets/pilgrimage-characters.webp',
   'assets/vendor/supabase.js', 'assets/vendor/supabase-version.json',
-  'assets/vendor/supabase-LICENSE', 'assets/vendor/lucide-LICENSE'
+  'assets/vendor/supabase-LICENSE', 'assets/vendor/lucide-LICENSE',
+  'assets/vendor/maplibre-gl.js', 'assets/vendor/maplibre-gl.css',
+  'assets/vendor/maplibre-version.json', 'assets/vendor/maplibre-gl-LICENSE'
 ];

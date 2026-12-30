@@ -1,7 +1,7 @@
     function updateMobileSheetSummary() {
       const label = maiView.active ? '附近机厅' : pilgrimView.active ? '附近圣地' : dayTitle()[0];
       document.getElementById('mobileSheetSummary').textContent = `${selectedDay === 'unscheduled' ? '未排期' : dateLabel(selectedDay)} · ${label}`;
-      document.getElementById('mobileSheetDate').value = selectedDay === 'unscheduled' ? '' : selectedDay;
+      document.getElementById('mobileSheetDate').value = selectedDay;
     }
     let mobileSheetState = 'collapsed';
     let sheetDrag = null, ignoreSheetClickUntil = 0;
@@ -184,7 +184,7 @@
       if (!event.target.closest('.map-options, #mobileMapOptionsBtn')) setMobileMapOptionsOpen(false);
     });
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !dialog.open && !document.getElementById('weatherDialog').open && !document.getElementById('flightDialog').open && !document.getElementById('flightEditorDialog').open && !document.getElementById('themeDialog').open) {
+      if (event.key === 'Escape' && !dialog.open && !document.getElementById('weatherDialog').open && !document.getElementById('flightDialog').open && !document.getElementById('flightEditorDialog').open && !document.getElementById('themeDialog').open && !document.getElementById('cloudDialog').open && !document.getElementById('tripSettingsDialog').open) {
         if (!document.getElementById('mapDateOptions').hidden) { event.preventDefault(); setMapDatePickerOpen(false, true); return; }
         if (mapFullscreen) { event.preventDefault(); exitMapFullscreen(); return; }
         const menu = document.querySelector('.search-menu[open]');

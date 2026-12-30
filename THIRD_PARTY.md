@@ -10,9 +10,12 @@
 
 - 地点名称与地址搜索：[Photon](https://photon.komoot.io/)，[接口文档](https://github.com/komoot/photon/blob/master/docs/api-v1.md)，地点数据来自 [© OpenStreetMap contributors / ODbL](https://www.openstreetmap.org/copyright)。仅调用公开 `/api/`，限定日本境内，使用 `lang=default` 保留本地名称。界面保留 Photon 和 OpenStreetMap 署名，门牌号缺失时标注不完整，不把区域地址伪装成完整门牌地址。公共演示服务仅适用于合理低频请求，不保证可用性，见 [使用说明](https://github.com/komoot/photon#demo-server)。未调用 Google Places 或 Google Geocoding API。
 
+- 日本地址回退查询：[国土地理院](https://maps.gsi.go.jp/) 的 [AddressSearch](https://msearch.gsi.go.jp/address-search/AddressSearch)。仅在 Photon 无有效结果或发生可回退故障时低频查询，使用返回的地名和坐标。避免批量请求，接口可用性和结果精度不作保证。
+- 用户主动搜索的最后回退来源为 [Nominatim](https://nominatim.openstreetmap.org/)，数据来自 [© OpenStreetMap contributors / ODbL](https://www.openstreetmap.org/copyright)。遵守[公共服务使用政策](https://operations.osmfoundation.org/policies/nominatim/)，禁止用于输入自动补全和系统性批量抓取。请求需有可识别应用的 Referer 或 User-Agent，整个应用最多每秒一次。当前在单个客户端限频并缓存结果，多用户部署需统一限流或改用自建服务。坐标和支持的 Google 地图网址在本地解析。
+
 - 天气：[Open-Meteo](https://open-meteo.com/)，[Forecast API 文档](https://open-meteo.com/en/docs)，数据依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 提供。页面保留来源链接及读取时间。富士见参考分由本项目依据预报云量、地面能见度与降水自行计算，不是 Open-Meteo 官方见山概率；面板内说明估算方式与限制。免费接口用于当前非商业旅行原型。
 
-- 渲染：MapLibre GL JS 5.6.1，BSD-3-Clause，https://github.com/maplibre/maplibre-gl-js 。JS 与 CSS 从 unpkg 加载。
+- 渲染：MapLibre GL JS 5.6.1，BSD-3-Clause，https://github.com/maplibre/maplibre-gl-js 。浏览器分发 JS 与 CSS 已本地保存于 `assets/vendor/`（许可证 `assets/vendor/maplibre-gl-LICENSE`，版本记录 `assets/vendor/maplibre-version.json`），运行 `npm ci` 后可通过 `npm run vendor:maplibre` 更新。
 - 矢量地图与 Bright / Positron 样式来自 OpenFreeMap：https://openfreemap.org/ ，https://github.com/hyperknot/openfreemap-styles 。默认 `map-color-style.js` 基于 https://tiles.openfreemap.org/styles/bright ，调整水面、公园、道路、建筑、地点和轨道配色，保留缩放相关的标签。可选 `map-style.js` 在 Positron 基础上删除建筑和部分道路标注，强调轨道与车站；提供方名称与地图数据署名保留在地图中。当前底图未使用 Microsoft / Zenrin 数据，不显示其署名。
 - 底图数据：© OpenStreetMap contributors、© OpenMapTiles。数据按 ODbL 等各自条款提供，参见 https://www.openstreetmap.org/copyright 、https://openmaptiles.org/ 。
 - 备用栅格地图：国土地理院淡色地图，https://maps.gsi.go.jp/development/ichiran.html 。

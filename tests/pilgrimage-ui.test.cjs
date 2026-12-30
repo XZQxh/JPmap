@@ -122,3 +122,37 @@ test('blank map clicks skip the editor while MapLibre is dismissing a popup', ()
   click(event);
   assert.equal(edits, 1);
 });
+
+test('adding a pilgrimage point stores whitelisted thumbnail and episode, rejecting unsafe image URLs', () => {
+  const { context, element } = harness(async () => {});
+  const goodRow = { ...row, image: 'https://image.anitabi.cn/points/test.jpg', episode: '12' };
+  const badRow = { ...row, key: '115908:bad', id: 'bad', image: 'https://evil.test/x.jpg', episode: '3' };
+  context.pilgrimView.rows = [goodRow, badRow];
+  const btn1 = element(); btn1.dataset.addPilgrim = goodRow.key;
+  const btn2 = element(); btn2.dataset.addPilgrim = badRow.key;
+  context.bindPilgrimActions({ querySelectorAll: () => [btn1, btn2] });
+  btn1.handlers.click();
+  btn2.handlers.click();
+  assert.equal(context.places[0].image, 'https://image.anitabi.cn/points/test.jpg?plan=h160');
+  assert.equal(context.places[0].episode, '12');
+  assert.equal(context.places[1].image, '');
+  assert.equal(context.places[1].episode, '3');
+});
+
+test('changing pilgrimRadius updates radiusKm and re-searches using existing origin', async () => {
+  let receivedRadius;
+  const { context, elements } = harness(async (_pos, _entries, options) => {
+    receivedRadius = options.radiusKm;
+    return { rows: [], works: [], failures: [] };
+  });
+  context.pilgrimView.active = true;
+  context.pilgrimView.origin = origin;
+  context.pilgrimView.fromMapCenter = true;
+  await elements.get('pilgrimRadius').handlers.change({ target: { value: '15' } });
+  assert.equal(context.pilgrimView.radiusKm, 15);
+  assert.equal(receivedRadius, 15);
+  assert.match(elements.get('pilgrimStatus').textContent, /15 km/);
+  // Invalid value is ignored.
+  await elements.get('pilgrimRadius').handlers.change({ target: { value: '999' } });
+  assert.equal(context.pilgrimView.radiusKm, 15);
+});

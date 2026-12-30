@@ -64,3 +64,99 @@ test('replacing an edited place then changing the name cannot silently restore t
   f.input.value = '東京タワー'; f.input.handlers.input();
   assert.equal(f.ui.needsSelection(), true); assert.equal(f.invalidates(), 1);
 });
+
+test('source hints escape XSS, direct paste bypasses maxlength, and renaming after direct selection keeps coords', async () => {
+  const directRow = { name: '浅草寺', address: '', lat: 35.7147651, lng: 139.7966553, incomplete: false, source: 'direct', swapped: true, locationAccuracy: 'user-provided' };
+  const gsiRow = { name: '<img src=x>', address: '東京都港区', lat: 35.65, lng: 139.74, incomplete: false, source: 'gsi' };
+  const elements = Object.fromEntries(['input', 'button', 'status', 'list', 'mapHost', 'mapMessage'].map(key => [key, node()]));
+  elements.input.maxLength = 80;
+  let selects = [], invalidates = 0, scheduled = new Map(), next = 0;
+  const searchModule = require('../place-search.js');
+  const context = vm.createContext({ document: { createElement: node }, AbortController, JP_PLACE_SEARCH: searchModule,
+    setTimeout(fn) { scheduled.set(++next, fn); return next; }, clearTimeout(id) { scheduled.delete(id); } });
+  vm.runInContext(fs.readFileSync(require('node:path').join(__dirname, '../place-search-ui.js'), 'utf8'), context);
+  const ui = context.JP_PLACE_SEARCH_UI.create({ ...elements, getBias: () => null,
+    client: { search: async () => [directRow, gsiRow] },
+    onInvalidate() { invalidates++; }, onSelect(value) { selects.push(value); } });
+  ui.reset(null);
+
+  const longUrl = 'https://www.google.com/maps/place/%E6%B5%85%E8%8D%89%E5%AF%BA/@35.70,139.70,17z/data=!3m1!4b1!4m6!3m5!1s0x0!8m2!3d35.7147651!4d139.7966553';
+  assert.ok(longUrl.length > 80);
+  let prevented = false;
+  elements.input.handlers.paste({ clipboardData: { getData: () => longUrl }, preventDefault() { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(elements.input.value, longUrl);
+
+  await elements.button.handlers.click();
+  assert.match(elements.list.children[0].children[1].textContent, /自动交换经纬度/);
+  assert.equal(elements.list.children[1].children[0].textContent, '2. <img src=x>');
+  assert.match(elements.list.children[1].children[2].textContent, /国土地理院/);
+
+  elements.list.children[0].handlers.click();
+  assert.equal(selects.at(-1).locationAccuracy, 'user-provided');
+  assert.equal(ui.needsSelection(), false);
+  const prevInvalidates = invalidates;
+  elements.input.value = '浅草寺雷门';
+  elements.input.handlers.input();
+  assert.equal(ui.needsSelection(), false);
+  assert.equal(invalidates, prevInvalidates);
+});
+
+test('pinButton opens preview map, supports click/drag fine-tuning without overwriting name, and tolerates missing WebGL', () => {
+  const elements = Object.fromEntries(['input', 'button', 'pinButton', 'status', 'list', 'mapHost', 'mapMessage'].map(key => [key, node()]));
+  let mapHandlers = {}, markerEvents = {}, removed = false, markerRemoved = false, selects = [];
+  class FakeMap {
+    constructor(opts) { this.center = opts.center; }
+    addControl() {}
+    on(event, fn) { mapHandlers[event] = fn; }
+    resize() {}
+    jumpTo(opts) { this.center = opts.center; }
+    easeTo() {}
+    fitBounds() {}
+    remove() { removed = true; }
+  }
+  class FakeMarker {
+    constructor() { this.el = node(); }
+    setLngLat(pt) { this.pt = pt; return this; }
+    getLngLat() { return { lng: this.pt[0], lat: this.pt[1] }; }
+    addTo() { return this; }
+    on(event, fn) { markerEvents[event] = fn; }
+    remove() { markerRemoved = true; }
+  }
+  const context = vm.createContext({ document: { createElement: node }, AbortController,
+    maplibregl: { Map: FakeMap, Marker: FakeMarker, AttributionControl: class {}, LngLatBounds: class { extend() {} } },
+    setTimeout, clearTimeout });
+  vm.runInContext(fs.readFileSync(require('node:path').join(__dirname, '../place-search-ui.js'), 'utf8'), context);
+  const ui = context.JP_PLACE_SEARCH_UI.create({ ...elements, getBias: () => ({ lat: 35.0, lng: 135.7 }),
+    getCoords: () => null, client: { search: async () => [] }, onInvalidate() {}, onSelect(v) { selects.push(v); } });
+  ui.reset(null);
+  elements.input.value = '秘密拉面店';
+  elements.pinButton.handlers.click();
+  assert.equal(elements.mapHost.hidden, false);
+  assert.match(elements.status.textContent, /点击地图或拖动图钉/);
+
+  mapHandlers.click({ lngLat: { lat: 35.01234, lng: 135.75678 } });
+  assert.equal(elements.input.value, '秘密拉面店');
+  assert.equal(selects.at(-1).manualPin, true);
+  assert.equal(selects.at(-1).locationAccuracy, 'user-provided');
+  assert.equal(selects.at(-1).address, '');
+  assert.equal(ui.needsSelection(), false);
+  assert.match(elements.status.textContent, /35\.01234, 135\.75678/);
+
+  markerEvents.dragend();
+  assert.equal(selects.length, 2);
+  ui.close();
+  assert.equal(removed, true);
+  assert.equal(markerRemoved, true);
+
+  // Without maplibregl, pinButton hides map and shows fallback text.
+  const noGl = Object.fromEntries(['input', 'button', 'pinButton', 'status', 'list', 'mapHost', 'mapMessage'].map(key => [key, node()]));
+  const c2 = vm.createContext({ document: { createElement: node }, AbortController, setTimeout, clearTimeout });
+  vm.runInContext(fs.readFileSync(require('node:path').join(__dirname, '../place-search-ui.js'), 'utf8'), c2);
+  const ui2 = c2.JP_PLACE_SEARCH_UI.create({ ...noGl, getBias: () => null, client: { search: async () => [] }, onInvalidate() {}, onSelect() {} });
+  ui2.reset(null);
+  noGl.pinButton.handlers.click();
+  assert.equal(noGl.mapHost.hidden, true);
+  assert.equal(noGl.mapMessage.hidden, false);
+  assert.match(noGl.status.textContent, /地图不可用/);
+});

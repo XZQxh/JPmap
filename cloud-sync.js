@@ -24,6 +24,17 @@
     if (new TextEncoder().encode(json).byteLength + spaces > 2000000) throw new Error('行程过大，请先导出备份');
     return payload;
   }
+  function summarizePayload(payload, meta) {
+    let dateRange = '';
+    try {
+      const trip = payload?.trip;
+      if (tripData.days(trip).length) dateRange = `${trip.startDate} — ${trip.endDate}`;
+    } catch (_) { /* A malformed date should not hide the remaining counts. */ }
+    const count = rows => Array.isArray(rows) ? rows.length : 0;
+    return { dateRange, places: count(payload?.places), flights: count(payload?.flights), works: count(payload?.works),
+      version: Number.isSafeInteger(meta?.version) ? meta.version : 0,
+      updatedAt: typeof meta?.updatedAt === 'string' ? meta.updatedAt : '' };
+  }
   function createController({ transport, storage, getSnapshot, applySnapshot, onState = () => {}, scope = 'test', emptySnapshot = () => ({ places: [], flights: [], works: [], trip: null, accommodationRevision: 3 }) }) {
     const metaKey = `${META_KEY}:${scope}`;
     let meta;
@@ -37,7 +48,8 @@
     let activeOwner = readOwner(ownerKey);
     const legacyOwner = readOwner(legacyKey);
     let owner = '', ready = false, conflict = false, busy = false, generation = 0, epoch = 0, timer;
-    let status = { text: '未登录 · 仅保存在本机', signedIn: false, choose: false, busy: false };
+    let conflictSummary = null;
+    let status = { conflictSummary, text: '未登录 · 仅保存在本机', signedIn: false, choose: false, busy: false };
     const workspaceKey = id => `${metaKey}:workspace:${id || 'guest'}`;
     const backupPrefix = () => `${metaKey}:backup:${activeOwner || 'guest'}:`;
     const failedWrites = new Set();
@@ -48,8 +60,16 @@
       const locked = Boolean(activeOwner && !owner);
       const saving = text.includes('保存在本机') || text.startsWith('已保存本机');
       const display = failedWrites.size ? (saving ? warning : text + ' · ' + warning) : text;
-      status = { text: display, signedIn: !!owner, choose: conflict, busy, locked };
+      status = { text: display, signedIn: !!owner, choose: conflict, conflictSummary, busy, locked };
       onState(status);
+    }
+    function reportConflict(row, text) {
+      conflict = true;
+      conflictSummary = {
+        local: summarizePayload(getSnapshot(), meta),
+        remote: row ? summarizePayload(row.payload, { version: Number(row.version), updatedAt: row.updated_at }) : null
+      };
+      emit(text);
     }
     function backupKeys() {
       const prefix = backupPrefix(), keys = [];
@@ -113,7 +133,8 @@
       generation++; persist();
     }
     function changed() {
-      generation++; meta.dirty = true; persist();
+      generation++; meta.dirty = true; meta.updatedAt = new Date().toISOString(); persist();
+      if (conflictSummary) conflictSummary = { ...conflictSummary, local: summarizePayload(getSnapshot(), meta) };
       if (!owner) { emit('未登录 · 修改已保存在本机'); return; }
       emit(conflict ? '请选择要保留的行程' : '已保存本机 · 等待同步');
       clearTimeout(timer); if (ready && !conflict) timer = setTimeout(() => sync(), 900);
@@ -127,20 +148,26 @@
           const before = generation, payload = clone(validate(getSnapshot()));
           const row = await transport.save(payload, meta.version);
           if (epoch !== requestEpoch) return;
-          if (!row) { conflict = true; emit('其他设备已更新，请选择要保留的行程'); return; }
+          if (!row) {
+            // A rejected versioned write returns no row. Read the competing version for comparison.
+            const remote = await transport.load();
+            if (epoch !== requestEpoch) return;
+            return reportConflict(remote, '其他设备已更新，请选择要保留的行程');
+          }
+          if (before === generation && row.updated_at) meta.updatedAt = row.updated_at;
           meta.version = Number(row.version); meta.dirty = before !== generation; persist();
-          emit(meta.dirty ? '已保存本机 · 等待同步' : '已同步');
         } else {
           const before = generation, row = await transport.load();
           if (epoch !== requestEpoch) return;
-          if (!row) { conflict = true; emit('云端没有行程，请选择上传本机行程'); return; }
+          if (!row) return reportConflict(row, '云端没有行程，请选择上传本机行程');
           if (Number(row.version) !== meta.version) {
-            if (before !== generation || meta.dirty) { conflict = true; emit('两台设备都有修改，请选择要保留的行程'); return; }
+            if (before !== generation || meta.dirty) return reportConflict(row, '两台设备都有修改，请选择要保留的行程');
             validate(row.payload); if (!backup()) { emit('备份失败，同步已暂停，请清理空间后重试'); return; } applySnapshot(clone(row.payload));
-            meta.version = Number(row.version); meta.dirty = false; persist();
+            meta.version = Number(row.version); meta.updatedAt = row.updated_at; meta.dirty = false; persist();
           }
-          emit(meta.dirty ? '已保存本机 · 等待同步' : '已同步');
         }
+        conflictSummary = null;
+        emit(meta.dirty ? '已保存本机 · 等待同步' : '已同步');
       } catch (error) { if (epoch === requestEpoch) emit(`同步未完成：${error.message}。本机行程仍保留`); }
       finally {
         if (epoch === requestEpoch) {
@@ -155,7 +182,7 @@
       if (!userId || typeof userId !== 'string') throw new Error('没有有效的登录账号');
       if (owner === userId && (ready || busy)) return sync();
       clearTimeout(timer); epoch++; busy = false;
-      owner = ''; ready = false; conflict = false;
+      owner = ''; ready = false; conflict = false; conflictSummary = null;
       try { switchWorkspace(userId); }
       catch (error) { emit('切换账号失败：' + error.message); return; }
       owner = userId;
@@ -164,11 +191,11 @@
         const before = generation, row = await transport.load();
         if (epoch !== requestEpoch) return;
         if (before !== generation || (row && Number(row.version) !== meta.version && meta.dirty) || (!row && meta.version > 0)) {
-          conflict = true; ready = true; emit('存在不同版本，请选择要保留的行程'); return;
+          ready = true; return reportConflict(row, '存在不同版本，请选择要保留的行程');
         }
         if (row && (!meta.dirty || Number(row.version) !== meta.version)) {
           validate(row.payload); if (!backup()) { emit('备份失败，同步已暂停，请清理空间后重试'); return; } applySnapshot(clone(row.payload));
-          meta = { owner, version: Number(row.version), dirty: false }; persist();
+          meta = { owner, version: Number(row.version), updatedAt: row.updated_at, dirty: false }; persist();
         } else if (!row) { meta = { owner, version: 0, dirty: true }; persist(); }
         ready = true;
       } catch (error) { if (epoch === requestEpoch) emit(`连接未完成：${error.message}`); return; }
@@ -184,8 +211,8 @@
         if (!row) throw new Error('云端暂无行程，请先上传');
         if (before !== generation) throw new Error('读取期间本机有新修改，请重新选择');
         validate(row.payload); if (!backup()) { emit('备份失败，未替换本机行程，请清理空间后重试'); return; } applySnapshot(clone(row.payload));
-        meta = { owner, version: Number(row.version), dirty: false }; persist();
-        ready = true; conflict = false; emit('已同步');
+        meta = { owner, version: Number(row.version), updatedAt: row.updated_at, dirty: false }; persist();
+        ready = true; conflict = false; conflictSummary = null; emit('已同步');
       } catch (error) { if (epoch === requestEpoch) emit(`读取未完成：${error.message}`); }
       finally { if (epoch === requestEpoch) { busy = false; emit(message); } }
     }
@@ -206,14 +233,14 @@
         if (!localBackup || (row && [...protectedKeys].some(key => storage.getItem(key) === null))) {
           emit('备份失败，已取消上传，请清理空间后重试'); return;
         }
-        meta = { owner, version: Number(row?.version || 0), dirty: true }; persist();
-        ready = true; conflict = false;
+        meta = { owner, version: Number(row?.version || 0), updatedAt: meta.updatedAt, dirty: true }; persist();
+        ready = true; conflict = false; conflictSummary = null;
       } catch (error) { if (epoch === requestEpoch) emit(`上传未完成：${error.message}`); return; }
       finally { if (epoch === requestEpoch) { busy = false; emit(message); } }
       if (epoch === requestEpoch) return sync();
     }
     function disconnect() {
-      clearTimeout(timer); epoch++; owner = ''; ready = false; conflict = false; busy = false;
+      clearTimeout(timer); epoch++; owner = ''; ready = false; conflict = false; conflictSummary = null; busy = false;
       try { switchWorkspace(''); }
       catch (error) { emit('切换本机行程失败：' + error.message); return; }
       emit('未登录 · 仅保存在本机');
@@ -254,6 +281,30 @@
     }
     document.getElementById('cloudLoginTab').addEventListener('click', () => setAuthMode('login'));
     document.getElementById('cloudSignupTab').addEventListener('click', () => setAuthMode('signup'));
+    function showComparison(summary) {
+      const diff = document.getElementById('cloudDiff');
+      if (!diff) return;
+      diff.hidden = !summary;
+      diff.replaceChildren();
+      if (!summary) return;
+      for (const [title, item] of [['本机行程', summary.local], ['云端行程', summary.remote]]) {
+        const card = document.createElement('section');
+        function line(tag, text) {
+          const node = document.createElement(tag);
+          node.textContent = text;
+          card.append(node);
+        }
+        line('strong', title);
+        if (item) {
+          line('span', item.dateRange || '日期未设置');
+          line('span', `地点 ${item.places} · 航班 ${item.flights} · 关注作品 ${item.works}`);
+          line('small', `版本 ${item.version}`);
+          const time = Date.parse(item.updatedAt);
+          line('small', Number.isFinite(time) ? '更新于 ' + new Date(time).toLocaleString('zh-CN') : '更新时间未知');
+        } else line('span', '云端暂无行程');
+        diff.append(card);
+      }
+    }
     function show(state) {
       // A failed logout must not expose the previous owner's cache or export action.
       const privacy = document.getElementById('workspaceWarning');
@@ -273,6 +324,7 @@
       document.getElementById('cloudAccountLabel').hidden = !state.signedIn;
       document.getElementById('cloudSignedIn').hidden = !state.signedIn;
       document.getElementById('cloudChoices').hidden = !state.choose;
+      showComparison(state.conflictSummary);
       for (const el of dialog.querySelectorAll('[data-cloud-action]')) el.disabled = state.busy;
       if (controller) listBackups();
     }
@@ -398,7 +450,7 @@
     if (config?.publishableKey) action(() => {});
     return { initialize };
   }
-  const api = { createController, validate, mount };
+  const api = { createController, summarizePayload, validate, mount };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.JP_CLOUD_SYNC = api;
 })(typeof window === 'undefined' ? globalThis : window);

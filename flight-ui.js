@@ -1,25 +1,46 @@
     function flightCard(flight) {
+      const hints = boardingFields().flatMap(({ key, hint }) => {
+        const value = String(flight[key] || '').trim();
+        return value ? [escapeHtml(hint + ' ' + value)] : [];
+      });
       const confirmed = flight.confirmed !== false;
       const dayOffset = flight.endDate ? Math.round((Date.parse(flight.endDate) - Date.parse(flight.date)) / 86400000) : 0;
       const arrivalDay = dayOffset ? ` (${dayOffset > 0 ? '+' : ''}${dayOffset}天)` : '';
-      return `<button type="button" class="flight-card" data-flight="${escapeHtml(flight.id)}" aria-haspopup="dialog" aria-controls="flightDialog" aria-label="${escapeHtml(flight.code)} ${escapeHtml(flight.airline)}，${escapeHtml(flight.fromTime)} ${escapeHtml(flight.fromTerminal)} 至 ${escapeHtml(flight.toTime)} ${escapeHtml(flight.toTerminal)}${arrivalDay}，${confirmed ? '已订' : '待订'}，查看详情">
+      return `<button type="button" class="flight-card" data-flight="${escapeHtml(flight.id)}" aria-haspopup="dialog" aria-controls="flightDialog" aria-label="${escapeHtml(flight.code)} ${escapeHtml(flight.airline)}，${escapeHtml(flight.fromTime)} ${escapeHtml(flight.fromTerminal)} 至 ${escapeHtml(flight.toTime)} ${escapeHtml(flight.toTerminal)}${arrivalDay}，${confirmed ? '已订' : '待订'}${hints.length ? '，' + hints.join('，') : ''}，查看详情">
         <span class="flight-top"><span class="flight-label"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-plane"></use></svg><strong>${escapeHtml(flight.code)}</strong><span class="flight-airline">${escapeHtml(flight.airline)}</span></span><span class="flight-status ${confirmed ? 'confirmed' : ''}">${confirmed ? '✓ 已订' : '待订'}</span></span>
         <span class="flight-compact-route"><span><strong>${escapeHtml(flight.fromTime)}</strong> ${escapeHtml(flight.from || flight.fromName)} ${escapeHtml(flight.fromTerminal)}</span><span class="route-arrow" aria-hidden="true">→</span><span><strong>${escapeHtml(flight.toTime)}</strong> ${escapeHtml(flight.to || flight.toName)} ${escapeHtml(flight.toTerminal)}${arrivalDay}</span></span>
+        ${hints.length ? `<span class="flight-boarding-hints">${hints.map(hint => `<span>${hint}</span>`).join('')}</span>` : ''}
       </button>`;
+    }
+    function boardingFields() {
+      return [
+        { key: 'checkInCounter', hint: '柜台', label: '值机柜台', max: 30 },
+        { key: 'gate', hint: '登机口', label: '登机口', max: 20 },
+        { key: 'baggage', hint: '转盘', label: '行李转盘', max: 30 }
+      ];
     }
     function flightLookupLinks(flight) {
       const airportUrl = (code, departure) => ({
         PVG: 'https://www.shanghaiairport.com/flights/index.html',
         KIX: 'https://www.kansai-airport.or.jp/en/flight/search',
+        HND: `https://tokyo-haneda.com/flight/flightInfo_${departure ? 'dep' : 'arr'}.html`,
+        CTS: 'https://www.hokkaido-airports.com/en/new-chitose/flight/',
+        FUK: 'https://www.fukuoka-airport.jp/en/flight/',
+        NGO: 'https://www.centrair.jp/en/flight/',
+        OKA: 'https://www.naha-airport.co.jp/en/flight/',
         NRT: `https://www.narita-airport.jp/en/flight/${departure ? 'dep' : 'arr'}-search/`
       })[code];
       const link = (url, label) => url ? `<a class="nav-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>` : '';
-      const links = link(airportUrl(flight.from, true), `${flight.fromName}出发动态`) + link(airportUrl(flight.to, false), `${flight.toName}到达动态`) + (legacyTransfer(flight) ? link('https://www.flypeach.com/en/lm/flightStatus', 'Peach 航班动态') : '');
+      let links = link(airportUrl(flight.from, true), `${flight.fromName}出发动态`) + link(airportUrl(flight.to, false), `${flight.toName}到达动态`) + (legacyTransfer(flight) ? link('https://www.flypeach.com/en/lm/flightStatus', 'Peach 航班动态') : '');
+      if (typeof flight.code === 'string' && /^[A-Z0-9]{2,12}$/i.test(flight.code)) {
+        links += link(`https://www.flightaware.com/live/flight/${encodeURIComponent(flight.code)}`, 'FlightAware 实时动态');
+      }
       return links ? `<div class="nav-links">${links}</div>` : '';
     }
     function flightDetails(flight) {
       const zone = (code, offset) => offset ? `UTC${escapeHtml(offset)}` : code === 'PVG' ? '中国时间 UTC+8' : knownAirport(code)?.offset === '+09:00' ? '日本时间 UTC+9' : '当地时间';
-      const personalNote = flightState.find(item => item.id === flight.id)?.personalNote || '';
+      const saved = flightState.find(item => item.id === flight.id) || flight;
+      const personalNote = saved.personalNote || '';
       const lookup = flightLookupLinks(flight);
       return `<div class="flight-detail-meta"><span>${escapeHtml(flight.airline)} · ${escapeHtml(flight.code)}</span><span class="flight-status ${flight.confirmed !== false ? 'confirmed' : ''}">${flight.confirmed !== false ? '✓ 机票已订' : '待订'}</span><button class="flight-edit-action" type="button" data-edit-flight="${escapeHtml(flight.id)}">编辑航班</button></div>
         <p class="flight-note">${escapeHtml(flight.date)} · ${dateLabel(flight.date, true).split(' ')[1]} · 飞行 ${escapeHtml(flight.duration)}</p>
@@ -28,10 +49,12 @@
         ${flightConnections(flight)}
         ${flight.aircraft || flight.meal ? `<p class="nav-note">${[flight.aircraft, flight.meal].filter(Boolean).map(escapeHtml).join(' · ')}</p>` : ''}
         <form class="flight-memo" id="flightNoteForm" data-flight="${escapeHtml(flight.id)}">
-          <label class="field"><span>航班备注（可选）</span><textarea name="personalNote" rows="2" maxlength="500" placeholder="查完后记一下柜台、登机口或行李额度">${escapeHtml(personalNote)}</textarea></label>
-          <div class="flight-memo-footer"><span class="nav-note" id="flightNoteStatus" role="status">仅保存在当前设备</span><button class="button secondary" type="submit">保存备注</button></div>
+          <div class="flight-boarding-fields">${boardingFields().map(({ key, label, max }) =>
+            `<label class="field"><span>${label}</span><input name="${key}" maxlength="${max}" value="${escapeHtml(saved[key] ?? flight[key] ?? '')}"></label>`).join('')}</div>
+          <label class="field"><span>航班备注（可选）</span><textarea name="personalNote" rows="2" maxlength="500" placeholder="如行李额度">${escapeHtml(personalNote)}</textarea></label>
+          <div class="flight-memo-footer"><span class="nav-note" id="flightNoteStatus" role="status"></span><button class="button secondary" type="submit">保存信息</button></div>
         </form>
-        ${lookup ? `<details class="flight-lookup"><summary>备用 · 官方航班查询</summary><p class="nav-note">在官网选择出行日期并搜索 ${escapeHtml(flight.code)}。时间与航站楼以实际出行信息为准。</p>${lookup}</details>` : ''}`;
+        ${lookup ? `<details class="flight-lookup"><summary>备用 · 航班动态查询</summary><p class="nav-note">在官网选择出行日期并搜索 ${escapeHtml(flight.code)}。时间与航站楼以实际出行信息为准。</p>${lookup}</details>` : ''}`;
     }
     function openFlightDetails(id) {
       const flight = updateSavedFlights(flightState).find(item => item.id === id);
@@ -43,11 +66,17 @@
       if (!modal.open) modal.showModal();
       content.scrollTop = 0;
     }
-    function saveFlightNote(id, note) {
+    function saveFlightNote(id, note, extras) {
       if (!flightState.some(flight => flight.id === id) || typeof note !== 'string') return;
-      flightState = flightState.map(flight => flight.id === id ? { ...flight, personalNote: note.trim().slice(0, 500) } : flight);
-      try { saveState(); return '航班备注已保存在本机，云端状态见“行程同步”'; }
+      const changes = { personalNote: note.trim().slice(0, 500) };
+      for (const { key, max } of boardingFields()) {
+        if (typeof extras?.[key] === 'string') changes[key] = extras[key].trim().slice(0, max);
+      }
+      flightState = flightState.map(flight => flight.id === id ? { ...flight, ...changes } : flight);
+      try { saveState(); }
       catch (_) { return '本次已保留，设备存储不可用'; }
+      if (typeof renderContent === 'function') renderContent();
+      return '航班信息已保存在本机，云端状态见“行程同步”';
     }
     function openFlightEditor(id = null) {
       if (!trip) {
@@ -127,6 +156,6 @@
     document.getElementById('flightDetailContent').addEventListener('submit', event => {
       if (event.target.id !== 'flightNoteForm') return;
       event.preventDefault();
-      const message = saveFlightNote(event.target.dataset.flight, event.target.elements.personalNote.value);
+      const message = saveFlightNote(event.target.dataset.flight, event.target.elements.personalNote.value, Object.fromEntries(new FormData(event.target)));
       if (message) document.getElementById('flightNoteStatus').textContent = message;
     });

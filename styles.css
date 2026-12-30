@@ -77,7 +77,7 @@ button { cursor: pointer; }
 .map-notice button { border: 0; padding: 4px 8px; border-radius: 6px; color: var(--green); background: white; margin-left: 8px; }
 .map-options { position: absolute; z-index: 500; top: 81px; left: 16px; display: flex; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: white; font-size: 14px; }
 .map-options select { border: 0; background: transparent; color: var(--green); max-width: 130px; }
-.map-options label { display: flex; align-items: center; gap: 4px; }
+.map-options label { white-space: nowrap; display: flex; align-items: center; gap: 4px; }
 .map-options input { accent-color: var(--green); }
 .nav-links { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
 .nav-link { display: inline-block; text-decoration: none; color: var(--green); background: var(--green-soft); padding: 9px 11px; border-radius: 6px; font-size: 14px; line-height: 1.4; }
@@ -122,6 +122,7 @@ button { cursor: pointer; }
 .tool-button.pilgrim { background: var(--surface); border-color: var(--line); color: var(--ink); }
 
 .pilgrim-panel { background: transparent; border-color: var(--line); }
+#pilgrimRadius { margin-left: auto; padding: 5px; border: 1px solid var(--line); border-radius: 6px; color: var(--green); background: var(--surface); font-size: 14px; }
 .pilgrim-panel .mai-heading h3 { color: var(--ink); }
 .work-settings { margin: 12px 0; font-size: 14px; }
 .work-settings summary { cursor: pointer; color: var(--green); }
@@ -161,6 +162,7 @@ button { cursor: pointer; }
 .maplibregl-ctrl-attrib { max-width: calc(100vw - 45px); }
 .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group { margin-bottom: 30px; }
 .pin-button { border: 0; background: transparent; padding: 0; width: 40px; height: 44px; }
+.marker-order { position: absolute; top: -4px; left: 70%; min-width: 20px; padding: 0 4px; border-radius: 12px; border: 2px solid white; background: var(--green); color: white; font-size: 12px; line-height: 16px; text-align: center; box-shadow: 0 1px 4px #16221d40; }
 .pin-button .marker { margin: 0 auto; }
 .pin-button.airport-pin { display: grid; place-items: center; width: 40px; height: 40px; line-height: 0; }
 .side-card { position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 580px; }
@@ -180,6 +182,10 @@ button { cursor: pointer; }
 .flight-entry-link { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 4px 8px; color: var(--green); font-size: 13px; text-underline-offset: 3px; }
 .flight-card:hover { border-color: var(--green); }
 .flight-card:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+.flight-boarding-hints { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.flight-boarding-hints > span { padding: 3px 6px; border-radius: 5px; color: var(--green); background: var(--green-soft); font-size: 12px; overflow-wrap: anywhere; }
+.flight-boarding-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.flight-boarding-fields .field, .flight-boarding-fields input { min-width: 0; }
 .flight-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .flight-label { min-width: 0; display: flex; align-items: center; gap: 5px; font-size: 14px; }
 .flight-label strong { flex-shrink: 0; }
@@ -230,6 +236,7 @@ button { cursor: pointer; }
 .place-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: start; gap: 10px; border: 1px solid var(--card-border); background: var(--card-surface); border-radius: 10px; padding: 14px 10px; margin: 0; }
 .place-row > div:nth-child(2) { min-width: 0; }
 .place-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; background: var(--place-soft); color: var(--place-color, var(--green)); font-size: 16px; }
+.place-pilgrim-thumb { display: block; width: 88px; max-width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; margin-top: 6px; }
 .place-main { min-width: 0; }
 .place-main strong { display: block; overflow-wrap: anywhere; font-size: 16px; line-height: 1.5; font-weight: 650; }
 .place-main span { display: block; color: var(--muted); font-size: 12px; line-height: 1.5; margin-top: 4px; }
@@ -274,19 +281,26 @@ dialog::backdrop { background: #19251f66; }
 .close-btn { display: inline-grid; place-items: center; border: 0; border-radius: 6px; background: #f0f3f1; width: 36px; height: 36px; color: var(--muted); font-size: 22px; }
 .dialog-body { padding: 8px 20px 20px; }
 #placeDialog { width: min(600px, calc(100% - 28px)); }
-.place-search-controls { display: flex; gap: 8px; }
+.place-search-controls { display: flex; flex-wrap: wrap; gap: 8px; }
 .field > label { display: block; color: #66716a; font-size: 14px; margin-bottom: 6px; }
-.place-search-controls input { flex: 1; min-width: 0; }
-.place-search-controls button { flex: 0 0 auto; }
-.place-search-status, .place-search-source, .place-search-map-message { font-size: 14px; line-height: 1.6; color: #66716a; margin: 8px 0; }
+.place-search-controls input { flex: 1 1 200px; min-width: 0; }
+.place-search-controls button { flex: 0 0 auto; max-width: 100%; }
+.place-search-status, .place-search-source, .place-search-map-message { font-size: 14px; line-height: 1.6; color: var(--muted); margin: 8px 0; }
 .place-search-source a { color: var(--green); }
 .place-search-results { display: grid; gap: 6px; max-height: 220px; overflow-y: auto; margin-bottom: 10px; }
-.place-search-result { display: grid; gap: 5px; width: 100%; text-align: left; padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: white; color: var(--ink); }
-.place-search-result strong { font-size: 14px; }
+.place-search-result { display: grid; gap: 5px; width: 100%; text-align: left; padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
+.place-search-result strong { overflow-wrap: anywhere; font-size: 14px; }
 .place-search-result span { font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
-.place-search-result small { color: #66716a; font-size: 12px; }
+.place-search-result small { color: var(--muted); font-size: 12px; }
 .place-search-result[aria-pressed="true"] { border-color: var(--green); background: var(--green-soft); box-shadow: inset 3px 0 var(--green); }
-.place-search-map { height: 220px; width: 100%; border-radius: 12px; margin-bottom: 10px; background: #e6ece7; }
+.place-search-map { height: 220px; width: 100%; border-radius: 12px; margin-bottom: 10px; background: var(--green-soft); }
+.place-search-pin { width: 26px; height: 26px; border: 3px solid white; border-radius: 50%; background: var(--green); box-shadow: 0 1px 6px #0006; cursor: grab; }
+.place-search-pin::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: white; }
+.place-search-pin:active { cursor: grabbing; }
+@media (max-width: 520px) {
+  .place-search-controls input { flex-basis: 100%; }
+  .place-search-controls button { flex-grow: 1; padding-inline: 8px; }
+}
 .search-map-pin { width: 32px; height: 32px; padding: 0; border: 2px solid white; border-radius: 50%; background: var(--green); color: white; font-size: 14px; font-weight: 700; box-shadow: 0 2px 6px #0005; }
 .search-map-pin.selected { background: #ac4e2e; outline: 3px solid #ac4e2e55; }
 .place-search-result:focus-visible, .search-map-pin:focus-visible { outline: 3px solid #d17b5e; outline-offset: 2px; }
@@ -372,7 +386,7 @@ dialog::backdrop { background: #19251f66; }
   #mapFullscreenBtn { width: 40px; padding: 0; }
   #mapFullscreenLabel { display: none; }
   .map-options { display: none; top: 134px; left: auto; right: 9px; padding: 8px; gap: 6px; }
-  .map-settings-open .map-options { display: flex; }
+  .map-settings-open .map-options { display: flex; flex-wrap: wrap; max-width: calc(100% - 18px); }
   .map-options select { font-size: 14px; max-width: 120px; min-height: 32px; }
   .map-options label { min-height: 32px; font-size: 12px; }
   .map-notice { top: 108px; font-size: 12px; }

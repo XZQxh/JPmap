@@ -15,9 +15,10 @@
   <link rel="icon" href="assets/favicon.ico" sizes="16x16 32x32 48x48" type="image/x-icon">
   <link rel="icon" href="assets/japan-map.svg" sizes="any" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" sizes="180x180">
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css" integrity="sha384-Nq6PQ+9vJPvw7U/VfDELyrWoGQMsy0gi6QShhaSrGzkpF5KkM40csg2leky+YMTd" crossorigin="anonymous">
+  <link rel="stylesheet" href="assets/vendor/maplibre-gl.css">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="weather.css">
+  <link rel="stylesheet" href="cloud-sync.css">
 </head>
 <body>
   <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><defs>
@@ -93,7 +94,7 @@
         </div>
         <div class="map-legend" id="mapLegend"></div>
         <div class="map-notice" id="mapNotice" role="status" hidden><span id="mapNoticeText"></span><button type="button" id="retryTiles">重试</button></div>
-        <div class="map-options" id="mapOptions"><select id="basemapSelect" aria-label="底图样式"><option value="color">彩色旅行地图</option><option value="vector">淡色简洁地图</option><option value="fallback">国土地理院备用</option></select><label><input id="railToggle" type="checkbox" checked>轨道与车站</label></div>
+        <div class="map-options" id="mapOptions"><select id="basemapSelect" aria-label="底图样式"><option value="color">彩色旅行地图</option><option value="vector">淡色简洁地图</option><option value="fallback">国土地理院备用</option></select><label><input id="railToggle" type="checkbox" checked>轨道与车站</label><label><input id="routeToggle" type="checkbox" checked>行程连线</label></div>
       </div>
 
       <aside class="side-card">
@@ -114,9 +115,8 @@
             <div id="maiResults"></div>
           </section>
           <section class="mai-panel pilgrim-panel" id="pilgrimPanel" hidden aria-label="附近巡礼圣地">
-            <div class="mai-heading"><h3><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-clapperboard"></use></svg>附近巡礼圣地</h3><button class="close-btn" type="button" id="closePilgrimBtn" aria-label="收起附近圣地"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg></button></div>
+            <div class="mai-heading"><h3><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-clapperboard"></use></svg>附近巡礼圣地</h3><select id="pilgrimRadius" aria-label="巡礼搜索半径"><option value="2">2 km</option><option value="5" selected>5 km</option><option value="15">15 km</option></select><button class="close-btn" type="button" id="closePilgrimBtn" aria-label="收起附近圣地"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg></button></div>
             <p class="mai-status" id="pilgrimStatus" role="status"></p>
-            <p class="nav-note">勾选作品 · 直线距离 5 km 内</p>
             <details class="work-settings"><summary>管理关注作品 <span id="workCount"></span></summary>
               <div id="workList"></div>
               <form class="work-add" id="workForm"><input id="workInput" required maxlength="200" aria-label="Bangumi 作品关键词、ID 或链接" placeholder="作品关键词、ID 或链接"><button id="workSubmit" type="submit" class="button secondary">搜索</button></form>
@@ -195,6 +195,11 @@
         <p class="nav-note" id="flightTimezoneHint">中国为 +08:00，日本为 +09:00；其他地区填写出行当天的 UTC 时差。</p>
         <label class="field"><span>预订状态</span><select name="confirmed"><option value="true">已订</option><option value="false">待订</option></select></label>
         <details><summary>更多信息（选填）</summary>
+          <div class="flight-boarding-fields">
+            <label class="field"><span>值机柜台</span><input name="checkInCounter" maxlength="30" placeholder="如 H 岛"></label>
+            <label class="field"><span>登机口</span><input name="gate" maxlength="20" placeholder="如 D18"></label>
+            <label class="field"><span>行李转盘</span><input name="baggage" maxlength="30" placeholder="如 3 号"></label>
+          </div>
           <div class="field-row" style="margin-top:12px">
             <label class="field"><span>机型</span><input name="aircraft" maxlength="80"></label>
             <label class="field"><span>餐食</span><input name="meal" maxlength="80"></label>
@@ -225,13 +230,13 @@
       <div class="dialog-body">
         <div class="field">
           <label for="placeName">地点名称或地址</label>
-          <div class="place-search-controls"><input id="placeName" name="name" required maxlength="80" autocomplete="off" aria-describedby="placeSearchStatus" placeholder="例如：清水寺、東京タワー"><button class="button secondary" id="placeSearchBtn" type="button">搜索地址</button></div>
+          <div class="place-search-controls"><input id="placeName" name="name" required maxlength="80" autocomplete="off" aria-describedby="placeSearchStatus" placeholder="地点名、日文地址、经纬度或 Google 地图链接"><button class="button secondary" id="placeSearchBtn" type="button">搜索地址</button><button class="button secondary" id="placePinBtn" type="button">地图点选 / 微调</button></div>
         </div>
         <p class="place-search-status" id="placeSearchStatus" role="status" aria-live="polite"></p>
         <div class="place-search-map" id="placeSearchMap" role="region" aria-label="候选地点地图，编号与下方候选一致" hidden></div>
         <p class="place-search-map-message" id="placeSearchMapMessage" hidden>候选地图加载失败，仍可从下方列表选择地址。</p>
         <div class="place-search-results" id="placeSearchResults" role="group" aria-label="候选地址" aria-busy="false"></div>
-        <p class="place-search-source">日本地点搜索 · <a href="https://photon.komoot.io/" target="_blank" rel="noopener noreferrer">Photon</a> / <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>。搜索时发送名称与参考位置；地址可修改。</p>
+        <p class="place-search-source"><a href="https://photon.komoot.io/" target="_blank" rel="noopener noreferrer">Photon</a> · <a href="https://maps.gsi.go.jp/" target="_blank" rel="noopener noreferrer">国土地理院</a> · <a href="https://nominatim.openstreetmap.org/" target="_blank" rel="noopener noreferrer">Nominatim</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>。联网搜索发送关键词与参考位置。</p>
         <label class="field"><span>完整地址</span><input name="address" maxlength="240" placeholder="填写地点的完整地址"></label>
         <details class="location-details" id="editorLocationDetails" hidden><summary>位置详情</summary><div class="coord-caption" id="coordCaption"></div></details>
         <div class="field-row">
@@ -254,7 +259,6 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <link rel="stylesheet" href="cloud-sync.css">
   <dialog id="tripSettingsDialog" class="cloud-dialog" aria-labelledby="tripSettingsTitle">
     <form id="tripSettingsForm">
       <div class="cloud-heading"><h2 id="tripSettingsTitle">行程日期</h2><button type="button" class="close-btn" id="closeTripSettingsBtn" aria-label="关闭行程日期">×</button></div>
@@ -278,7 +282,7 @@
       <p id="cloudAuthHint" hidden></p>
     </form>
     <div id="cloudSignedIn" hidden><div class="cloud-actions"><button type="button" class="button" id="cloudRefreshBtn" data-cloud-action>立即同步</button><button type="button" class="button secondary" id="cloudLogoutBtn" data-cloud-action>退出登录</button></div></div>
-    <div id="cloudChoices" hidden><p>请选择要保留的行程。替换前会在当前浏览器自动保存备份。</p><div class="cloud-actions"><button type="button" class="button" id="cloudUseRemoteBtn" data-cloud-action>使用云端行程</button><button type="button" class="button secondary" id="cloudUseLocalBtn" data-cloud-action>上传本机行程</button></div></div>
+    <div id="cloudChoices" hidden><p>请选择要保留的行程。替换前会在当前浏览器自动保存备份。</p><div class="cloud-diff" id="cloudDiff" hidden></div><div class="cloud-actions"><button type="button" class="button" id="cloudUseRemoteBtn" data-cloud-action>使用云端行程</button><button type="button" class="button secondary" id="cloudUseLocalBtn" data-cloud-action>上传本机行程</button></div></div>
     <div class="cloud-actions"><button type="button" class="button secondary" id="cloudExportBtn">导出本机备份</button><button type="button" class="button secondary" id="cloudImportBtn">导入备份</button></div>
     <input type="file" id="cloudImportFile" accept="application/json,.json" hidden>
     <details id="cloudBackups"><summary>替换前的自动备份</summary><label>选择备份<select id="cloudBackupSelect"></select></label><div class="cloud-actions"><button type="button" class="button secondary" id="cloudRestoreBtn">恢复到本机</button></div></details>
@@ -287,7 +291,7 @@
   <script src="trip-data.js"></script>
   <script src="flight-data.js"></script>
   <script src="cloud-sync.js"></script>
-  <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js" integrity="sha384-/L1njH4bbgNt9Uk3HwJ272N9fxJzRBQCxhtwGkZiqgl+Nxpq2ETUNZhNMNV1RgyW" crossorigin="anonymous"></script>
+  <script src="assets/vendor/maplibre-gl.js"></script>
   <script src="map-style.js"></script>
   <script src="map-color-style.js"></script>
   <script src="nearby.js"></script>
@@ -296,8 +300,8 @@
   <script src="weather-ui.js"></script>
   <script src="place-search.js"></script>
   <script src="place-search-ui.js"></script>
-  <script src="app-links.js?v=20261123-wechat-3"></script>
-  <script src="itinerary-sort.js?v=20261126-1"></script>
+  <script src="app-links.js"></script>
+  <script src="itinerary-sort.js"></script>
   <script src="legacy-flights.js"></script>
   <script src="airports.js"></script>
   <script src="app-state.js"></script>
@@ -333,6 +337,7 @@
         const theme = option.dataset.themeChoice;
         if (!Object.hasOwn(names, theme)) return;
         root.dataset.theme = theme;
+        if (typeof routeColor === 'function' && map?.getLayer('trip-route')) map.setPaintProperty('trip-route', 'line-color', routeColor());
         try { localStorage.setItem('jpmap-theme-v1', theme); }
         catch (_) { document.getElementById('themeStatus').hidden = false; }
         refresh();

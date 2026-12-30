@@ -160,3 +160,49 @@ test('custom flights sync only to their owner, and adding in another account lea
   assert.deepEqual(extended.trip, legacy.trip);
   assert.equal((await transport('flight-owner-new').load()).payload.flights.length, 1);
 });
+
+test('summarizePayload is pure and conflictSummary exposes local vs remote comparisons and clears on resolve', async () => {
+  const { summarizePayload } = require('../cloud-sync.js');
+  const sample = Object.freeze({
+    places: Object.freeze([{ id: 'p1', name: '清水寺', category: 'sight', lat: 34.99, lng: 135.78 }]),
+    flights: Object.freeze([{ id: 'f1' }, { id: 'f2' }]),
+    works: Object.freeze([{ id: 1, name: '轻音' }]),
+    trip: Object.freeze({ startDate: '2027-02-12', endDate: '2027-02-22' })
+  });
+  assert.deepEqual(summarizePayload(sample, { version: 3, updatedAt: '2026-12-30T10:00:00Z' }), {
+    dateRange: '2027-02-12 — 2027-02-22', places: 1, flights: 2, works: 1, version: 3, updatedAt: '2026-12-30T10:00:00Z'
+  });
+  assert.deepEqual(summarizePayload({ trip: { startDate: 'bad', endDate: 'bad' } }, {}), {
+    dateRange: '', places: 0, flights: 0, works: 0, version: 0, updatedAt: ''
+  });
+
+  const cache = new Map();
+  let data = { places: [{ id: 'l1', name: '<img src=x>', category: 'sight', lat: 35, lng: 139 }], flights: [], works: [], trip: { startDate: '2027-03-01', endDate: '2027-03-05' } };
+  let remote = { version: 2, updated_at: '2026-12-30T09:00:00Z', payload: { places: [], flights: [{ id: 'rf' }], works: [], trip: { startDate: '2027-02-12', endDate: '2027-02-20' } } };
+  const storage = { get length() { return cache.size; }, key: i => [...cache.keys()][i], getItem: k => cache.get(k) ?? null, removeItem: k => cache.delete(k), setItem: (k, v) => cache.set(k, v) };
+  const ctrl = createController({
+    storage, getSnapshot: () => data, applySnapshot: next => { data = next; },
+    transport: { load: async () => remote, save: async () => null }
+  });
+  await ctrl.connect('alice');
+  // Create a competing dirty edit while server rejects save (returns null) -> controller reloads remote for diff.
+  data = { ...data, places: [{ id: 'l1', name: 'local-1', category: 'sight', lat: 35, lng: 139 }, { id: 'l2', name: 'local-2', category: 'sight', lat: 35.1, lng: 139.1 }] };
+  ctrl.changed();
+  await ctrl.sync();
+  assert.equal(ctrl.state().choose, true);
+  assert.equal(ctrl.state().conflictSummary.local.places, 2);
+  assert.equal(ctrl.state().conflictSummary.remote.flights, 1);
+  assert.equal(ctrl.state().conflictSummary.remote.dateRange, '2027-02-12 — 2027-02-20');
+
+  await ctrl.chooseCloud();
+  assert.equal(ctrl.state().choose, false);
+  assert.equal(ctrl.state().conflictSummary, null);
+
+  // Remote empty conflict on sync.
+  remote = null;
+  await ctrl.sync();
+  assert.equal(ctrl.state().choose, true);
+  assert.equal(ctrl.state().conflictSummary.remote, null);
+  ctrl.disconnect();
+  assert.equal(ctrl.state().conflictSummary, null);
+});

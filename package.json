@@ -9,11 +9,13 @@
     "icons:build": "node scripts/prepare-brand-icons.cjs",
     "check:online": "node scripts/check-cloud-browser.cjs --online --probe-cloud",
     "vendor:supabase": "node scripts/vendor-supabase.cjs",
+    "vendor:maplibre": "node scripts/vendor-maplibre.cjs",
     "build": "node scripts/build-pages.cjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.0",
     "@supabase/supabase-js": "^2.119.2",
+    "maplibre-gl": "^5.6.1",
     "playwright": "^1.65.1"
   }
 }

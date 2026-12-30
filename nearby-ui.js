@@ -64,7 +64,8 @@
       const epoch = ++maiJob;
       maiController?.abort(); maiController = new AbortController();
       const controller = maiController;
-      maiView.active = true; maiView.rows = []; maiView.origin = null; maiView.fromMapCenter = useMapCenter; clearArcadeMarkers(); updateMaiMapLabels();
+      maiView.active = true; maiView.rows = []; maiView.origin = null; maiView.fromMapCenter = useMapCenter; clearArcadeMarkers();
+      if (map) renderMap(); else updateMaiMapLabels();
       const panel = document.getElementById('maiPanel'), status = document.getElementById('maiStatus');
       panel.hidden = false; document.getElementById('maiResults').innerHTML = '';
       document.getElementById('nearSourceLink').href = 'https://nearca.de/';
@@ -126,10 +127,10 @@
     }
     function updatePilgrimMapLabels() {
       if (!pilgrimView.active) return;
-      document.getElementById('map-kicker').textContent = '找找圣地 · 关注作品 · 5 km';
+      document.getElementById('map-kicker').textContent = `找找圣地 · 关注作品 · ${pilgrimView.radiusKm} km`;
       document.getElementById('map-heading').textContent = pilgrimView.fromMapCenter ? '地图中心附近' : '当前位置附近';
       const works = pilgrimView.works.filter(({ work }) => !pilgrimView.filter || String(work.id) === pilgrimView.filter);
-      document.getElementById('mapLegend').innerHTML = works.map(({ work }) => `<span class="legend-item"><i class="legend-dot" style="--dot:${pilgrimage.color(work.color, work.id)}"></i>${escapeHtml(work.name)}</span>`).join('') || '<span class="legend-item">✦ 关注作品 · 5 km</span>';
+      document.getElementById('mapLegend').innerHTML = works.map(({ work }) => `<span class="legend-item"><i class="legend-dot" style="--dot:${pilgrimage.color(work.color, work.id)}"></i>${escapeHtml(work.name)}</span>`).join('') || `<span class="legend-item">✦ 关注作品 · ${pilgrimView.radiusKm} km</span>`;
     }
     function pilgrimActions(row) {
       return `<div class="nav-links">${navLink('Google 地图导航', row)}<a class="place-nav" href="${escapeHtml(row.sourceUrl)}" target="_blank" rel="noopener noreferrer">Anitabi 作品地图</a><button class="button secondary" type="button" data-add-pilgrim="${escapeHtml(row.key)}">加入${selectedDay === 'unscheduled' ? '未排期' : '当天计划'}</button></div>`;
@@ -148,6 +149,7 @@
         const place = { id, name: row.name, category: 'anime', lat: row.lat, lng: row.lng,
           date: selectedDay === 'unscheduled' ? null : selectedDay, workId: row.workId, workName: row.workName, workColor: row.workColor,
           sourceUrl: row.sourceUrl, sourcePointId: row.id,
+          image: pilgrimage.thumbnail(row.image), episode: row.episode ? String(row.episode) : '',
           note: `${row.workName}${row.episode ? ` · 第 ${row.episode} 集` : ''}\n来源：${row.sourceUrl}${row.origin ? `\n资料 / 截图：${row.origin}` : ''}${row.originUrl ? `\n${row.originUrl}` : ''}` };
         places.push(place);
         try { saveState(); } catch (_) { places.pop(); showToast('浏览器保存失败，请检查存储空间'); return; }
@@ -165,7 +167,7 @@
       clearPilgrimMarkers();
       if (!map || !pilgrimView.active || !pilgrimView.origin) return;
       const origin = pilgrimView.origin;
-      const dot = document.createElement('div'); dot.className = 'query-location-dot'; dot.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-crosshair"></use></svg>'; dot.title = '本次圣地查询中心 · 直线 5 km';
+      const dot = document.createElement('div'); dot.className = 'query-location-dot'; dot.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-crosshair"></use></svg>'; dot.title = `本次圣地查询中心 · 直线 ${pilgrimView.radiusKm} km`;
       pilgrimOriginMarker = new maplibregl.Marker({ element: dot }).setLngLat([origin.lng, origin.lat]).addTo(map);
       const bounds = [[origin.lat, origin.lng]];
       filteredPilgrims().forEach(row => {
@@ -207,34 +209,37 @@
       document.getElementById('pilgrimStatus').textContent = '关注范围已更新，请重新查找圣地。';
       storeWorks(); renderWorkSettings(); updatePilgrimMapLabels();
     }
-    async function searchPilgrims(useMapCenter = false) {
+    async function searchPilgrims(useMapCenter = false, previousOrigin = null) {
       if (!pilgrimage) { showToast('巡礼组件未加载，请重启 start.cmd 后刷新'); return; }
-      if (useMapCenter && !map) { showToast('地图未启动，请使用当前位置查询'); return; }
+      if (!previousOrigin && useMapCenter && !map) { showToast('地图未启动，请使用当前位置查询'); return; }
       const entries = followedWorks.filter(work => work.enabled);
       if (!entries.length) { document.getElementById('pilgrimPanel').hidden = false; document.querySelector('.work-settings').open = true; document.getElementById('pilgrimStatus').textContent = '请先勾选至少一部关注作品。'; return; }
       maiJob++; maiController?.abort(); maiController = null; maiView.active = false; maiView.rows = []; maiView.origin = null;
       document.getElementById('maiPanel').hidden = true; setMaiBusy(false); clearArcadeMarkers();
       const epoch = ++pilgrimJob; pilgrimController?.abort(); const controller = new AbortController(); pilgrimController = controller;
       Object.assign(pilgrimView, { active: true, origin: null, rows: [], works: [], fromMapCenter: useMapCenter, filter: '', shown: 30 });
-      clearPilgrimMarkers(); updatePilgrimMapLabels();
+      pilgrimView.radiusKm ??= pilgrimage.RADIUS_KM;
+      clearPilgrimMarkers();
+      if (map && !previousOrigin) renderMap(); else updatePilgrimMapLabels();
       document.getElementById('pilgrimPanel').hidden = false; document.getElementById('workFilter').hidden = true; document.getElementById('morePilgrimBtn').hidden = true;
       document.getElementById('pilgrimResults').innerHTML = ''; setPilgrimBusy(true);
       document.getElementById('pilgrimDiagnostics')?.remove();
-      const status = document.getElementById('pilgrimStatus'); status.textContent = useMapCenter ? '正在按地图中心查找关注作品的圣地…' : '正在获取当前位置，请允许浏览器定位…';
+      const status = document.getElementById('pilgrimStatus'); status.textContent = previousOrigin ? `正在查找 ${pilgrimView.radiusKm} km 内的圣地…` : useMapCenter ? '正在按地图中心查找关注作品的圣地…' : '正在获取当前位置，请允许浏览器定位…';
       try {
-        if (!useMapCenter && !locationTracker) throw new Error('定位组件未加载，请使用地图中心查询');
-        const origin = useMapCenter ? { lat: map.getCenter().lat, lng: map.getCenter().lng } : await locationTracker.locate();
+        if (!previousOrigin && !useMapCenter && !locationTracker) throw new Error('定位组件未加载，请使用地图中心查询');
+        const origin = previousOrigin || (useMapCenter ? { lat: map.getCenter().lat, lng: map.getCenter().lng } : await locationTracker.locate());
         if (epoch !== pilgrimJob) return;
         pilgrimView.origin = origin;
-        const result = await pilgrimClient.search(origin, entries, { signal: controller.signal, onProgress: (done, total) => {
+        const { radiusKm } = pilgrimView;
+        const result = await pilgrimClient.search(origin, entries, { radiusKm, signal: controller.signal, onProgress: (done, total) => {
           if (epoch === pilgrimJob) status.textContent = `正在读取 Anitabi · ${done}/${total} 部作品…`;
         } });
         if (epoch !== pilgrimJob) return;
         pilgrimView.rows = result.rows; pilgrimView.works = result.works;
         const warnings = result.works.flatMap(item => item.warnings.map(warning => `${item.work.name}：${warning}`));
         if (result.works.length) {
-          status.textContent = `${useMapCenter ? '地图中心' : '当前位置'} · 5 km 内 ${result.rows.length} 个圣地${result.failures.length ? ' · 部分作品读取失败，结果不完整' : ''}${warnings.length ? ' · 部分资料不完整' : ''}`;
-        } else status.textContent = '未能读取 Anitabi 数据，无法判断附近是否有圣地。请稍后刷新来源数据重试，或打开下方作品地图。';
+          status.textContent = `${useMapCenter ? '地图中心' : '当前位置'} · ${radiusKm} km 内 ${result.rows.length} 个圣地${result.failures.length ? ' · 部分作品读取失败，结果不完整' : ''}${warnings.length ? ' · 部分资料不完整' : ''}`;
+        } else status.textContent = `未能读取 Anitabi 数据，无法判断 ${radiusKm} km 内是否有圣地。请稍后刷新来源数据重试，或打开下方作品地图。`;
         const results = document.getElementById('pilgrimResults');
         const filter = document.getElementById('workFilter');
         filter.innerHTML = `<option value="">全部已读取作品 · ${result.rows.length} 个点</option>` + result.works.map(({ work }) => `<option value="${escapeHtml(work.id)}">${escapeHtml(work.name)} · ${result.rows.filter(row => row.workId === work.id).length} 个点</option>`).join('');
@@ -251,6 +256,13 @@
         status.textContent = error.name === 'AbortError' ? '查询已取消，请重新查找。' : error.message || '查询失败，请稍后重试。';
       } finally { if (epoch === pilgrimJob) { setPilgrimBusy(false); pilgrimController = null; } }
     }
+    document.getElementById('pilgrimRadius')?.addEventListener?.('change', event => {
+      const radiusKm = Number(event.target.value);
+      if (!pilgrimage?.RADIUS_OPTIONS.includes(radiusKm) || radiusKm === pilgrimView.radiusKm) return;
+      pilgrimView.radiusKm = radiusKm;
+      if (pilgrimView.active && pilgrimView.origin) return searchPilgrims(pilgrimView.fromMapCenter, pilgrimView.origin);
+      updatePilgrimMapLabels();
+    });
     document.getElementById('pilgrimBtn').addEventListener('click', () => searchPilgrims());
     document.getElementById('pilgrimMapBtn').addEventListener('click', () => searchPilgrims(true));
     document.getElementById('closePilgrimBtn').addEventListener('click', () => closePilgrims());

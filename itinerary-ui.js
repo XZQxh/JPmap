@@ -69,9 +69,13 @@
       const dateText = !place.date ? '未排期' : (place.endDate && place.endDate !== place.date ? `${dateLabel(place.date)}–${dateLabel(place.endDate)}` : dateLabel(place.date));
       return `<div class="place-row" style="--place-soft:${cat.soft};--place-color:${cat.color}">
         <div class="place-icon" aria-hidden="true">${cat.icon}</div>
-        <div><button type="button" class="place-open" data-open="${escapeHtml(place.id)}"><span class="place-main"><strong>${escapeHtml(place.name)}</strong><span>${cat.label}${mealLabel(place) ? ' · ' + mealLabel(place) : ''} · ${dateText}${place.workName ? ' · ' + escapeHtml(place.workName) : ''}</span></span></button>${stayDetails(place)}${placeDetailsLink(place)}</div>
+        <div><button type="button" class="place-open" data-open="${escapeHtml(place.id)}"><span class="place-main"><strong>${escapeHtml(place.name)}</strong><span>${cat.label}${mealLabel(place) ? ' · ' + mealLabel(place) : ''} · ${dateText}${place.workName ? ' · ' + escapeHtml(place.workName) : ''}${place.category === 'anime' && place.episode ? ' · 第 ' + escapeHtml(place.episode) + ' 集' : ''}</span></span>${placePilgrimThumb(place)}</button>${stayDetails(place)}${placeDetailsLink(place)}</div>
         <div class="place-actions"><button class="sort-handle" type="button" data-sort-handle="${escapeHtml(place.id)}" aria-label="调整${escapeHtml(place.name)}的顺序" aria-describedby="sortInstructions" title="长按拖动调整顺序；键盘上下方向键移动" ${total < 2 ? 'disabled' : ''}><svg viewBox="0 0 18 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="6" r="1.5"/><circle cx="12" cy="6" r="1.5"/><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="6" cy="18" r="1.5"/><circle cx="12" cy="18" r="1.5"/></svg></button></div>
       </div>`;
+    }
+    function placePilgrimThumb(place) {
+      const image = place.category === 'anime' && typeof pilgrimage !== 'undefined' && pilgrimage?.thumbnail(place.image);
+      return image ? `<img class="place-pilgrim-thumb" src="${escapeHtml(image)}" alt="${escapeHtml(place.name)} 参考机位" loading="lazy" referrerpolicy="no-referrer">` : '';
     }
     function itineraryList(list) {
       return `<div class="itinerary-list" role="list" aria-label="行程地点">${list.map((place, index) => {
@@ -138,14 +142,19 @@
     }
     const placeSearch = window.JP_PLACE_SEARCH_UI.create({
       input: form.elements.name, button: document.getElementById('placeSearchBtn'),
+      pinButton: document.getElementById('placePinBtn'), getCoords: () => editorCoords,
       status: document.getElementById('placeSearchStatus'), list: document.getElementById('placeSearchResults'),
       mapHost: document.getElementById('placeSearchMap'), mapMessage: document.getElementById('placeSearchMapMessage'),
       client: window.JP_PLACE_SEARCH.createClient(),
       getBias: () => { const center = map?.getCenter(); return center ? { lat: center.lat, lng: center.lng } : null; },
       onInvalidate: () => { editorCoords = null; updateEditorLocation(); },
       onSelect: row => {
-        editorCoords = { lat: row.lat, lng: row.lng };
-        form.elements.address.value = [row.address, row.name].filter(Boolean).join(' ').slice(0, 240);
+        editorCoords = { lat: row.lat, lng: row.lng, locationAccuracy: row.locationAccuracy };
+        if (row.manualPin || row.source === 'direct') {
+          if (row.address) form.elements.address.value = row.address.slice(0, 240);
+        } else {
+          form.elements.address.value = [...new Set([row.address, row.name].filter(Boolean))].join(' ').slice(0, 240);
+        }
         updateEditorLocation();
       }
     });

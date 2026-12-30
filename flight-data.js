@@ -49,6 +49,7 @@
       from: airportCode('from'), fromName: text('fromName', 100, true), fromTerminal: text('fromTerminal', 30), fromTime, fromUtcOffset,
       to: airportCode('to'), toName: text('toName', 100, true), toTerminal: text('toTerminal', 30), toTime, toUtcOffset,
       duration: `${Math.floor(elapsed / 60)}h ${String(elapsed % 60).padStart(2, '0')}m`,
+      checkInCounter: text('checkInCounter', 30), gate: text('gate', 20), baggage: text('baggage', 30),
       aircraft: text('aircraft', 80), meal: text('meal', 80), confirmed: values.confirmed === true, personalNote: text('personalNote', 500) };
   }
   const api = { create, offsetMinutes, isJapanArrival };

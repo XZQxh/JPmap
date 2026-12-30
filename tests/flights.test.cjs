@@ -100,3 +100,54 @@ test('adding a flight preserves the exact legacy records and a failed save resto
   list = JSON.parse(vm.runInContext('JSON.stringify(flightState)', c));
   assert.deepEqual(list, beforeFailure);
 });
+
+test('flightCard displays escaped boarding hints only when filled and keeps single-button constraint', () => {
+  const emptyCard = c.flightCard({ ...flights[0], checkInCounter: '', gate: '', baggage: '' });
+  assert.doesNotMatch(emptyCard, /flight-boarding-hints/);
+  const filled = c.flightCard({
+    ...flights[0],
+    checkInCounter: 'H 岛',
+    gate: '"><img src=x onerror=alert(1)>',
+    baggage: '3 号'
+  });
+  assert.equal((filled.match(/<button /g) || []).length, 1);
+  assert.match(filled, /flight-boarding-hints/);
+  assert.match(filled, /柜台 H 岛/);
+  assert.match(filled, /转盘 3 号/);
+  assert.match(filled, /&lt;img src=x onerror=alert\(1\)&gt;/);
+  assert.doesNotMatch(filled, /<img src=x/);
+  assert.doesNotMatch(filled, /<a |data-app-link/);
+});
+
+test('saveFlightNote third parameter updates boarding hints and refreshes itinerary view', () => {
+  let savedJson, refreshed = 0;
+  c.saveState = () => { savedJson = vm.runInContext('JSON.stringify(flightState)', c); };
+  c.renderContent = () => { refreshed++; };
+  c.saveFlightNote('ho1337', '提前两小时到', { checkInCounter: '  J 岛 ', gate: ' D18 ', baggage: ' 7 号 ' });
+  const updated = JSON.parse(savedJson).find(f => f.id === 'ho1337');
+  assert.equal(updated.checkInCounter, 'J 岛');
+  assert.equal(updated.gate, 'D18');
+  assert.equal(updated.baggage, '7 号');
+  assert.equal(refreshed, 1);
+  // Partial third arg leaves unspecified boarding fields intact.
+  c.saveFlightNote('ho1337', '更新备注', { gate: 'E02' });
+  const updated2 = JSON.parse(savedJson).find(f => f.id === 'ho1337');
+  assert.equal(updated2.gate, 'E02');
+  assert.equal(updated2.checkInCounter, 'J 岛');
+});
+
+test('flightLookupLinks covers HND/CTS/FUK/NGO/OKA and safe FlightAware live link', () => {
+  const cases = [
+    ['HND', 'CTS', /tokyo-haneda\.com\/flight\/flightInfo_dep/, /hokkaido-airports\.com/],
+    ['FUK', 'NGO', /fukuoka-airport\.jp/, /centrair\.jp/],
+    ['OKA', 'HND', /naha-airport\.co\.jp/, /tokyo-haneda\.com\/flight\/flightInfo_arr/]
+  ];
+  for (const [from, to, reFrom, reTo] of cases) {
+    const html = c.flightLookupLinks({ code: 'NH123', from, to, fromName: from, toName: to });
+    assert.match(html, reFrom);
+    assert.match(html, reTo);
+    assert.match(html, /https:\/\/www\.flightaware\.com\/live\/flight\/NH123/);
+  }
+  const bad = c.flightLookupLinks({ code: '<img onerror=1>', from: 'XXX', to: 'YYY', fromName: 'X', toName: 'Y' });
+  assert.doesNotMatch(bad, /flightaware|onerror=/);
+});
