@@ -4,10 +4,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const W = require('../weather.js');
-const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '../app.js'), 'utf8');
 const start = html.indexOf('    if (window.JP_WEATHER && window.JP_WEATHER_UI) {');
-const end = html.indexOf("    document.getElementById('closeFlightBtn')", start);
-const controller = html.slice(start, end);
+const controller = html.slice(start, html.indexOf('    const itinerarySort =', start));
 const panelSource = fs.readFileSync(path.join(__dirname, '../weather-ui.js'), 'utf8');
 
 function query(source = controller) {

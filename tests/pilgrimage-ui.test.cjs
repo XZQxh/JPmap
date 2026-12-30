@@ -1,10 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const vm = require('node:vm');
 const pilgrimage = require('../pilgrimage.js');
-const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
-const ui = html.slice(html.indexOf('    function clearPilgrimMarkers()'), html.indexOf('    // Maps URLs open'));
+const html = require('./source.cjs')('itinerary-ui.js');
+const nearby = require('./source.cjs')('nearby-ui.js');
+const ui = nearby.slice(nearby.indexOf('    function clearPilgrimMarkers()'));
 const origin = { lat: 34.89, lng: 135.80 };
 const row = { key: '115908:p', id: 'p', ...origin, workId: 115908, workName: '上低音号', workColor: '#02a7bd', name: '桥', distanceKm: .2, sourceUrl: pilgrimage.subjectUrl(115908) };
 function harness(search) {

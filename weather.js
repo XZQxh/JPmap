@@ -11,6 +11,7 @@
     { id: 'yamanakako', name: '山中湖', lat: 35.4106, lng: 138.8609 },
     { id: 'hakone', name: '箱根 · 芦之湖', lat: 35.2026, lng: 139.0253 }
   ];
+  // Compatibility for older callers that supply no itinerary calendar.
   const TOKYO_DAYS = ['2027-02-17', '2027-02-18', '2027-02-19', '2027-02-20', '2027-02-21', '2027-02-22'];
   const FUJI_DAYS = TOKYO_DAYS.slice(1, -1);
   function japanTime(now = Date.now()) { return new Date(Number(now) + 9 * 3600000).toISOString().slice(0, 16); }

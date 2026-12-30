@@ -3,14 +3,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const W = require('../weather.js');
-function setup({ date = '2027-02-18', now = Date.parse('2026-11-22T12:00:00Z'), read = () => ({ status: 'idle' }), active = true, view = 'all' } = {}) {
+function setup({ date = '2027-02-18', now = Date.parse('2026-11-22T12:00:00Z'), read = () => ({ status: 'idle' }), active = true, view = 'all', getDays } = {}) {
   let day = date, loads = [], nodes = new Map(), html = '';
   const host = { hidden: false, get innerHTML() { return html; }, set innerHTML(value) { html = value; nodes.clear(); },
     querySelector(selector) { if (!nodes.has(selector)) nodes.set(selector, { handlers: {}, addEventListener(event, handler) { this.handlers[event] = handler; } }); return nodes.get(selector); },
     querySelectorAll(selector) { return selector === '[data-fuji-date]' ? W.FUJI_DAYS.map(date => ({ dataset: { fujiDate: date }, addEventListener(event, handler) { nodes.set(date, handler); } })) : []; } };
   const context = vm.createContext({ JP_WEATHER: W });
   vm.runInContext(fs.readFileSync(require('node:path').join(__dirname, '../weather-ui.js'), 'utf8'), context);
-  const panel = context.JP_WEATHER_UI.createPanel({ host, getDay: () => day, getPlaces: () => [ { ...W.CITIES.osaka, date: '2027-02-12' }, { ...W.CITIES.kyoto, date: '2027-02-14' }, { ...W.CITIES.kyoto, date: '2027-02-15' }, { ...W.CITIES.kyoto, date: '2027-02-16' }, { ...W.CITIES.kyoto, date: '2027-02-17' }, { ...W.CITIES.osaka, date: '2027-02-17' }, { ...W.CITIES.tokyo, date: '2027-02-17' }, { ...W.CITIES.tokyo, date: '2027-02-18' } ], now: () => now,
+  const panel = context.JP_WEATHER_UI.createPanel({ host, getDays, getDay: () => day, getPlaces: () => [ { ...W.CITIES.osaka, date: '2027-02-12' }, { ...W.CITIES.kyoto, date: '2027-02-14' }, { ...W.CITIES.kyoto, date: '2027-02-15' }, { ...W.CITIES.kyoto, date: '2027-02-16' }, { ...W.CITIES.kyoto, date: '2027-02-17' }, { ...W.CITIES.osaka, date: '2027-02-17' }, { ...W.CITIES.tokyo, date: '2027-02-17' }, { ...W.CITIES.tokyo, date: '2027-02-18' } ], now: () => now,
     isActive: () => active, getView: () => view,
     client: { read, load(location) { loads.push(location); return new Promise(() => {}); } } });
   return { panel, host, loads, nodes, setDay(value) { day = value; }, setActive(value) { active = value; }, setView(value) { view = value; } };
@@ -83,4 +83,13 @@ test('complete forecasts show the selected viewing window once with scores and c
   state.stale = true; f.panel.render();
   assert.doesNotMatch(f.host.innerHTML, /较佳候选/);
   assert.match(f.host.innerHTML, /旧数据/);
+});
+
+test('custom calendars overlapping the old Tokyo segment use their own dates', () => {
+  const f = setup({ getDays: () => ['2027-02-18', '2027-02-19'] });
+  f.panel.render();
+  assert.doesNotMatch(f.host.innerHTML, /富士見予報/);
+  f.setView('fuji'); f.panel.render();
+  assert.match(f.host.innerHTML, /data-fuji-date="2027-02-19"/);
+  assert.doesNotMatch(f.host.innerHTML, /data-fuji-date="2027-02-20"/);
 });

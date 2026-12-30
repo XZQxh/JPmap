@@ -3,43 +3,26 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
+const publicFiles = require('./scripts/public-files.cjs');
+const types = {
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8', '.json': 'application/json',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp',
+  '.ico': 'image/x-icon', '.svg': 'image/svg+xml'
+};
+const routes = new Map(publicFiles.map(file => ['/' + file, file]));
+routes.set('/', 'index.html');
+routes.set('/favicon.ico', 'assets/favicon.ico');
 const server = http.createServer((req, res) => {
-  const pathname = new URL(req.url, 'http://localhost').pathname;
-  const publicFiles = { '/': ['index.html', 'text/html; charset=utf-8'], '/index.html': ['index.html', 'text/html; charset=utf-8'], '/map-style.js': ['map-style.js', 'text/javascript; charset=utf-8'],
-    '/assets/google-maps.png': ['assets/google-maps.png', 'image/png'],
-    '/assets/airbnb.ico': ['assets/airbnb.ico', 'image/x-icon'],
-    '/assets/ctrip.ico': ['assets/ctrip.ico', 'image/x-icon'] };
-  publicFiles['/nearby.js'] = ['nearby.js', 'text/javascript; charset=utf-8'];
-  for (const file of ['supabase-config.js', 'trip-data.js', 'flight-data.js', 'cloud-sync.js', 'assets/vendor/supabase.js']) publicFiles['/' + file] = [file, 'text/javascript; charset=utf-8'];
-  publicFiles['/cloud-sync.css'] = ['cloud-sync.css', 'text/css; charset=utf-8'];
-  publicFiles['/pilgrimage.js'] = ['pilgrimage.js', 'text/javascript; charset=utf-8'];
-  publicFiles['/weather.js'] = ['weather.js', 'text/javascript; charset=utf-8'];
-  publicFiles['/weather-ui.js'] = ['weather-ui.js', 'text/javascript; charset=utf-8'];
-  publicFiles['/weather.css'] = ['weather.css', 'text/css; charset=utf-8'];
-  publicFiles['/assets/fuji-san.ico'] = ['assets/fuji-san.ico', 'image/x-icon'];
-  for (const [file, type] of [['japan-map.svg', 'image/svg+xml'], ['favicon.ico', 'image/x-icon'], ['apple-touch-icon.png', 'image/png'], ['japan-map-512.png', 'image/png']]) {
-    publicFiles['/assets/' + file] = ['assets/' + file, type];
-  }
-  publicFiles['/favicon.ico'] = ['assets/favicon.ico', 'image/x-icon'];
-  publicFiles['/place-search.js'] = ['place-search.js', 'text/javascript; charset=utf-8'];
-  publicFiles['/place-search-ui.js'] = ['place-search-ui.js', 'text/javascript; charset=utf-8'];
-  publicFiles['/app-links.js'] = ['app-links.js', 'text/javascript; charset=utf-8'];
-  publicFiles['/itinerary-sort.js'] = ['itinerary-sort.js', 'text/javascript; charset=utf-8'];
-  for (const [file, type] of [['agoda.png', 'image/png'], ['klook.png', 'image/png'], ['hopegoo.jpg', 'image/jpeg'], ['tabelog.ico', 'image/x-icon'], ['dining.svg', 'image/svg+xml']]) {
-    publicFiles['/assets/' + file] = ['assets/' + file, type];
-  }
-  publicFiles['/map-color-style.js'] = ['map-color-style.js', 'text/javascript; charset=utf-8'];
-  publicFiles['/assets/maimai.ico'] = ['assets/maimai.ico', 'image/x-icon'];
-  for (const file of ['japan-atmosphere.webp', 'pilgrimage-characters.webp']) {
-    publicFiles['/assets/' + file] = ['assets/' + file, 'image/webp'];
-  }
-  const file = publicFiles[pathname];
-  if (!file || !Object.hasOwn(publicFiles, pathname)) {
-    res.writeHead(404); res.end('Not found'); return;
-  }
-  fs.readFile(path.join(__dirname, file[0]), (error, data) => {
-    if (error) { res.writeHead(500); res.end('Could not read index.html'); return; }
-    res.writeHead(200, { 'Content-Type': file[1], 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Cache-Control': 'no-cache' });
+  const file = routes.get(new URL(req.url, 'http://localhost').pathname);
+  if (!file) { res.writeHead(404); res.end('Not found'); return; }
+  const filename = path.join(__dirname, file);
+  fs.readFile(filename, (error, data) => {
+    if (error) {
+      console.error('Could not read', filename, error);
+      res.writeHead(500); res.end('Could not read requested file'); return;
+    }
+    res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'text/plain; charset=utf-8', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Cache-Control': 'no-cache' });
     res.end(data);
   });
 });

@@ -3,13 +3,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, '_site');
-fs.mkdirSync(output, { recursive: true });
-for (const file of [
-  'index.html', 'map-style.js', 'map-color-style.js', 'nearby.js',
-  'pilgrimage.js', 'weather.js', 'weather-ui.js', 'weather.css', 'place-search.js', 'place-search-ui.js', 'app-links.js', 'itinerary-sort.js', 'THIRD_PARTY.md',
-  'supabase-config.js', 'trip-data.js', 'flight-data.js', 'cloud-sync.js', 'cloud-sync.css'
-]) fs.copyFileSync(path.join(root, file), path.join(output, file));
-fs.cpSync(path.join(root, 'assets'), path.join(output, 'assets'), { recursive: true });
+const publicFiles = require('./public-files.cjs');
+fs.rmSync(output, { recursive: true, force: true });
+for (const file of publicFiles) {
+  const target = path.join(output, file);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.copyFileSync(path.join(root, file), target);
+}
 fs.writeFileSync(path.join(output, '.nojekyll'), '');
 console.log('GitHub Pages files ready in _site/');
 

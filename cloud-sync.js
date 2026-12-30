@@ -1,6 +1,7 @@
 (function (root) {
   'use strict';
   const META_KEY = 'jpmap-cloud-state-v1';
+  const BACKUP_LIMIT = 10;
   const clone = value => JSON.parse(JSON.stringify(value));
   const tripData = root.JP_TRIP_DATA || (typeof require === 'function' ? require('./trip-data.js') : null);
   function validate(payload) {
@@ -12,7 +13,15 @@
     if (payload.flights.some(f => !f || typeof f.id !== 'string')) throw new Error('航班数据不完整');
     if (payload.works.length > 20 || payload.works.some(w => !w || !Number.isSafeInteger(Number(w.id)) || Number(w.id) <= 0 || typeof w.name !== 'string')) throw new Error('关注作品数据不完整');
     if (Object.hasOwn(payload, 'trip')) tripData.days(payload.trip);
-    if (JSON.stringify(payload).length > 1000000) throw new Error('行程过大，请先导出备份');
+    // PostgreSQL jsonb::text includes a space after each structural comma and colon.
+    const json = JSON.stringify(payload);
+    let spaces = 0, quoted = false;
+    for (let i = 0; i < json.length; i++) {
+      if (quoted && json[i] === '\\') i++;
+      else if (json[i] === '"') quoted = !quoted;
+      else if (!quoted && (json[i] === ',' || json[i] === ':')) spaces++;
+    }
+    if (new TextEncoder().encode(json).byteLength + spaces > 2000000) throw new Error('行程过大，请先导出备份');
     return payload;
   }
   function createController({ transport, storage, getSnapshot, applySnapshot, onState = () => {}, scope = 'test', emptySnapshot = () => ({ places: [], flights: [], works: [], trip: null, accommodationRevision: 3 }) }) {
@@ -20,27 +29,86 @@
     let meta;
     try { meta = JSON.parse(storage.getItem(metaKey)); } catch (_) {}
     if (!meta || !Number.isSafeInteger(meta.version) || typeof meta.owner !== 'string') meta = { owner: '', version: 0, dirty: false };
-    let activeOwner = storage.getItem(`${metaKey}:active-owner`) ?? meta.owner;
-    const legacyOwner = storage.getItem(`${metaKey}:legacy-owner`) ?? meta.owner;
-    storage.setItem(`${metaKey}:legacy-owner`, legacyOwner);
+    const ownerKey = metaKey + ':active-owner', legacyKey = metaKey + ':legacy-owner';
+    function readOwner(key) {
+      try { return storage.getItem(key) ?? meta.owner; }
+      catch (_) { return meta.owner; }
+    }
+    let activeOwner = readOwner(ownerKey);
+    const legacyOwner = readOwner(legacyKey);
     let owner = '', ready = false, conflict = false, busy = false, generation = 0, epoch = 0, timer;
     let status = { text: '未登录 · 仅保存在本机', signedIn: false, choose: false, busy: false };
     const workspaceKey = id => `${metaKey}:workspace:${id || 'guest'}`;
     const backupPrefix = () => `${metaKey}:backup:${activeOwner || 'guest'}:`;
-    function emit(text) { status = { text, signedIn: !!owner, choose: conflict, busy }; onState(status); }
-    function stash() { storage.setItem(workspaceKey(activeOwner), JSON.stringify({ payload: getSnapshot(), meta })); }
-    function persist() { storage.setItem(metaKey, JSON.stringify(meta)); storage.setItem(`${metaKey}:active-owner`, activeOwner); stash(); }
-    function backup(payload = getSnapshot()) {
-      const key = `${backupPrefix()}${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-      storage.setItem(key, JSON.stringify(payload)); return key;
+    const failedWrites = new Set();
+    let message = status.text;
+    function emit(text) {
+      message = text;
+      const warning = '本机存储空间不足或不可用，请先导出行程并清理空间';
+      const locked = Boolean(activeOwner && !owner);
+      const saving = text.includes('保存在本机') || text.startsWith('已保存本机');
+      const display = failedWrites.size ? (saving ? warning : text + ' · ' + warning) : text;
+      status = { text: display, signedIn: !!owner, choose: conflict, busy, locked };
+      onState(status);
     }
+    function backupKeys() {
+      const prefix = backupPrefix(), keys = [];
+      for (let i = 0; i < storage.length; i++) {
+        const key = storage.key(i);
+        if (key?.startsWith(prefix)) keys.push(key);
+      }
+      const timestamp = key => Number(key.slice(prefix.length).split('-')[0]);
+      return keys.sort((a, b) => timestamp(a) - timestamp(b));
+    }
+    function write(key, value, kind = key, protectedKeys = null) {
+      try {
+        try { storage.setItem(key, value); }
+        catch (error) {
+          if (error.name !== 'QuotaExceededError' && error.code !== 22) throw error;
+          const oldest = backupKeys().find(item => !protectedKeys?.has(item));
+          if (oldest) storage.removeItem(oldest);
+          storage.setItem(key, value);
+        }
+        failedWrites.delete(kind);
+        return true;
+      } catch (_) { failedWrites.add(kind); return false; }
+    }
+    function stash() { return write(workspaceKey(activeOwner), JSON.stringify({ payload: getSnapshot(), meta })); }
+    function persist() {
+      if (failedWrites.has(legacyKey)) write(legacyKey, legacyOwner);
+      write(metaKey, JSON.stringify(meta));
+      stash();
+    }
+    function backup(payload = getSnapshot(), protectedKeys = null) {
+      const key = backupPrefix() + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+      if (write(key, JSON.stringify(payload), 'backup', protectedKeys)) {
+        try {
+          const older = backupKeys().filter(item => item !== key && !protectedKeys?.has(item));
+          for (const item of older.slice(0, 1 - BACKUP_LIMIT)) storage.removeItem(item);
+          return key;
+        } catch (_) { failedWrites.add('backup'); }
+      }
+      emit(message);
+      return null;
+    }
+    if (!write(legacyKey, legacyOwner)) emit(message);
     function switchWorkspace(id) {
       if (activeOwner === id) return;
-      backup(); stash();
+      if (!stash()) throw new Error('无法保存当前账号的行程，请先导出并清理本机空间');
+      backup();
       let cached;
       try { cached = JSON.parse(storage.getItem(workspaceKey(id))); } catch (_) {}
       const payload = cached?.payload ? validate(cached.payload) : emptySnapshot();
-      applySnapshot(clone(payload), { switchingAccount: true }); activeOwner = id;
+      // Never replace the visible cache if we cannot record which account owns it.
+      if (failedWrites.has(legacyKey) && !write(legacyKey, legacyOwner)) throw new Error('无法保存原备份的归属');
+      if (!write(ownerKey, id)) throw new Error('无法保存账号信息');
+      try { applySnapshot(clone(payload), { switchingAccount: true }); }
+      catch (error) {
+        write(ownerKey, activeOwner);
+        if (error.name === 'QuotaExceededError') throw new Error('本机存储空间不足，请先清理空间');
+        throw error;
+      }
+      activeOwner = id;
       meta = cached?.meta && cached.meta.owner === id ? cached.meta : { owner: id, version: 0, dirty: false };
       generation++; persist();
     }
@@ -68,7 +136,7 @@
           if (!row) { conflict = true; emit('云端没有行程，请选择上传本机行程'); return; }
           if (Number(row.version) !== meta.version) {
             if (before !== generation || meta.dirty) { conflict = true; emit('两台设备都有修改，请选择要保留的行程'); return; }
-            validate(row.payload); backup(); applySnapshot(clone(row.payload));
+            validate(row.payload); if (!backup()) { emit('备份失败，同步已暂停，请清理空间后重试'); return; } applySnapshot(clone(row.payload));
             meta.version = Number(row.version); meta.dirty = false; persist();
           }
           emit(meta.dirty ? '已保存本机 · 等待同步' : '已同步');
@@ -76,8 +144,8 @@
       } catch (error) { if (epoch === requestEpoch) emit(`同步未完成：${error.message}。本机行程仍保留`); }
       finally {
         if (epoch === requestEpoch) {
-          busy = false; emit(status.text);
-          if (owner && ready && !conflict && meta.dirty && status.text === '已保存本机 · 等待同步') {
+          busy = false; emit(message);
+          if (owner && ready && !conflict && meta.dirty && message === '已保存本机 · 等待同步') {
             clearTimeout(timer); timer = setTimeout(() => sync(), 900);
           }
         }
@@ -87,7 +155,10 @@
       if (!userId || typeof userId !== 'string') throw new Error('没有有效的登录账号');
       if (owner === userId && (ready || busy)) return sync();
       clearTimeout(timer); epoch++; busy = false;
-      switchWorkspace(userId); owner = userId; ready = false; conflict = false;
+      owner = ''; ready = false; conflict = false;
+      try { switchWorkspace(userId); }
+      catch (error) { emit('切换账号失败：' + error.message); return; }
+      owner = userId;
       const requestEpoch = epoch; busy = true; emit('正在读取云端行程');
       try {
         const before = generation, row = await transport.load();
@@ -96,12 +167,12 @@
           conflict = true; ready = true; emit('存在不同版本，请选择要保留的行程'); return;
         }
         if (row && (!meta.dirty || Number(row.version) !== meta.version)) {
-          validate(row.payload); backup(); applySnapshot(clone(row.payload));
+          validate(row.payload); if (!backup()) { emit('备份失败，同步已暂停，请清理空间后重试'); return; } applySnapshot(clone(row.payload));
           meta = { owner, version: Number(row.version), dirty: false }; persist();
         } else if (!row) { meta = { owner, version: 0, dirty: true }; persist(); }
         ready = true;
       } catch (error) { if (epoch === requestEpoch) emit(`连接未完成：${error.message}`); return; }
-      finally { if (epoch === requestEpoch) { busy = false; emit(status.text); } }
+      finally { if (epoch === requestEpoch) { busy = false; emit(message); } }
       if (epoch === requestEpoch) return sync();
     }
     async function chooseCloud() {
@@ -112,11 +183,11 @@
         if (epoch !== requestEpoch) return;
         if (!row) throw new Error('云端暂无行程，请先上传');
         if (before !== generation) throw new Error('读取期间本机有新修改，请重新选择');
-        validate(row.payload); backup(); applySnapshot(clone(row.payload));
+        validate(row.payload); if (!backup()) { emit('备份失败，未替换本机行程，请清理空间后重试'); return; } applySnapshot(clone(row.payload));
         meta = { owner, version: Number(row.version), dirty: false }; persist();
         ready = true; conflict = false; emit('已同步');
       } catch (error) { if (epoch === requestEpoch) emit(`读取未完成：${error.message}`); }
-      finally { if (epoch === requestEpoch) { busy = false; emit(status.text); } }
+      finally { if (epoch === requestEpoch) { busy = false; emit(message); } }
     }
     async function chooseLocal() {
       if (!owner || busy) return;
@@ -124,21 +195,33 @@
       try {
         emit('正在检查云端版本'); const row = await transport.load();
         if (epoch !== requestEpoch) return;
-        if (row) { validate(row.payload); backup(row.payload); }
-        backup(); meta = { owner, version: Number(row?.version || 0), dirty: true }; persist();
+        const protectedKeys = new Set();
+        if (row) {
+          validate(row.payload);
+          const remoteBackup = backup(row.payload);
+          if (!remoteBackup) { emit('备份失败，已取消上传，请清理空间后重试'); return; }
+          protectedKeys.add(remoteBackup);
+        }
+        const localBackup = backup(getSnapshot(), protectedKeys);
+        if (!localBackup || (row && [...protectedKeys].some(key => storage.getItem(key) === null))) {
+          emit('备份失败，已取消上传，请清理空间后重试'); return;
+        }
+        meta = { owner, version: Number(row?.version || 0), dirty: true }; persist();
         ready = true; conflict = false;
       } catch (error) { if (epoch === requestEpoch) emit(`上传未完成：${error.message}`); return; }
-      finally { if (epoch === requestEpoch) { busy = false; emit(status.text); } }
+      finally { if (epoch === requestEpoch) { busy = false; emit(message); } }
       if (epoch === requestEpoch) return sync();
     }
     function disconnect() {
       clearTimeout(timer); epoch++; owner = ''; ready = false; conflict = false; busy = false;
-      switchWorkspace(''); emit('未登录 · 仅保存在本机');
+      try { switchWorkspace(''); }
+      catch (error) { emit('切换本机行程失败：' + error.message); return; }
+      emit('未登录 · 仅保存在本机');
     }
     // The visible browser cache is a workspace, not proof of an authenticated session.
-    if (activeOwner) switchWorkspace('');
+    if (activeOwner) disconnect();
     return { changed, connect, sync, chooseCloud, chooseLocal, disconnect, backup,
-      backupPrefixes: () => [backupPrefix(), ...(activeOwner === legacyOwner ? ['jpmap-backup-'] : [])],
+      backupPrefixes: () => activeOwner && !owner ? [] : [backupPrefix(), ...(activeOwner === legacyOwner ? ['jpmap-backup-'] : [])],
       state: () => ({ ...status }) };
   }
   async function loadSdk(config) {
@@ -172,6 +255,14 @@
     document.getElementById('cloudLoginTab').addEventListener('click', () => setAuthMode('login'));
     document.getElementById('cloudSignupTab').addEventListener('click', () => setAuthMode('signup'));
     function show(state) {
+      // A failed logout must not expose the previous owner's cache or export action.
+      const privacy = document.getElementById('workspaceWarning');
+      privacy.hidden = !state.locked;
+      document.querySelector('main.app').inert = state.locked;
+      if (state.locked) {
+        document.querySelectorAll('dialog[open]').forEach(node => node.close());
+        privacy.textContent = '已隐藏上一个账号的行程。请腾出浏览器存储空间后刷新页面。' + state.text;
+      }
       message.textContent = state.text;
       const footnote = document.getElementById('cloudFootnote');
       if (footnote) footnote.textContent = state.text;
@@ -183,7 +274,7 @@
       document.getElementById('cloudSignedIn').hidden = !state.signedIn;
       document.getElementById('cloudChoices').hidden = !state.choose;
       for (const el of dialog.querySelectorAll('[data-cloud-action]')) el.disabled = state.busy;
-      listBackups();
+      if (controller) listBackups();
     }
     async function rpc(name, args) {
       const session = await auth.getSession();
@@ -194,7 +285,8 @@
       const row = Array.isArray(result.data) ? result.data[0] : result.data;
       return row || null;
     }
-    const controller = createController({ storage: localStorage, getSnapshot, applySnapshot, onState: show, scope: config?.url || 'supabase-unconfigured',
+    let controller;
+    controller = createController({ storage: localStorage, getSnapshot, applySnapshot, onState: show, scope: config?.url || 'supabase-unconfigured',
       transport: { load: () => rpc('jpmap_load', {}), save: (payload, version) => rpc('jpmap_save', { p_payload: payload, p_expected_version: version }) } });
     root.JP_SYNC_CHANGE = () => controller.changed();
     async function restore() {
@@ -282,14 +374,14 @@
     function restoreLocal(payload) {
       validate(payload);
       if (!confirm('用备份替换本机行程？已登录时会继续同步到该账号。当前内容会先自动备份。')) return;
-      controller.backup();
+      if (!controller.backup()) return;
       applySnapshot(clone(payload)); controller.changed(); listBackups();
     }
     document.getElementById('cloudImportBtn').addEventListener('click', () => document.getElementById('cloudImportFile').click());
     document.getElementById('cloudImportFile').addEventListener('change', async event => {
       try {
         const file = event.target.files[0]; if (!file) return;
-        if (file.size > 2000000) throw new Error('备份文件过大');
+        if (file.size > 4000000) throw new Error('备份文件过大');
         const data = JSON.parse(await file.text());
         if (data.format !== 'jpmap-backup-v1') throw new Error('这不是本网站导出的备份');
         restoreLocal(data.payload);

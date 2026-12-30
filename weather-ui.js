@@ -1,8 +1,16 @@
 (function (root) {
   'use strict';
-  function createPanel({ host, getDay, getPlaces, getView = () => 'all', getDays = () => root.JP_WEATHER.FUJI_DAYS, isActive = () => true, client = root.JP_WEATHER.createClient(), now = Date.now }) {
+  function createPanel({ host, getDay, getPlaces, getView = () => 'all', getDays, isActive = () => true, client = root.JP_WEATHER.createClient(), now = Date.now }) {
     const W = root.JP_WEATHER;
-    const candidateDays = () => getDays().filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date));
+    function candidateDays() {
+      if (getDays) {
+        const dates = getDays();
+        return Array.isArray(dates) ? dates.filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date)) : [];
+      }
+      const date = getDay();
+      if (W.TOKYO_DAYS.includes(date)) return W.FUJI_DAYS;
+      return /^\d{4}-\d{2}-\d{2}$/.test(date) ? [date] : [];
+    }
     let spot = W.FUJI_SPOTS[0], previousDay, viewDate = candidateDays()[0] || getDay();
     const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
     const shortDate = date => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
@@ -65,7 +73,7 @@
         }
       });
     }
-    function showFuji() { return getView() === 'fuji' || (getView() === 'all' && W.TOKYO_DAYS.includes(getDay())); }
+    function showFuji() { return getView() === 'fuji' || (getView() === 'all' && !getDays && W.TOKYO_DAYS.includes(getDay())); }
     function visibleLocations() {
       const date = getDay(), locations = getView() !== 'fuji' && range(date).status === 'available' ? W.locationsForDay(date, getPlaces()) : [];
       if (showFuji() && candidateDays().some(item => range(item).status === 'available')) locations.push(spot);

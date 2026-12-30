@@ -1,17 +1,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const vm = require('node:vm');
-const path = require('node:path');
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const source = require('./source.cjs');
+const script = source('app-state.js', 'flight-ui.js');
 const c = vm.createContext({ URL, places: [ { id: 'stay-osaka', lat: 34.66, lng: 135.5 }, { id: 'stay-kyoto', lat: 35, lng: 135.7 }, { id: 'stay-tokyo', lat: 35.7, lng: 139.7 } ] });
 function section(start, end) { vm.runInContext(script.slice(script.indexOf(start), script.indexOf(end)), c); }
-section('    const FLIGHTS =', '    const airportCoords =');
-section('    function updateSavedFlights(', '    let flightState =');
-section('    function googleDirections(', '    function saveState(');
+vm.runInContext(source('legacy-flights.js', 'airports.js', 'navigation.js'), c);
 section('    function escapeHtml(', '    function dayNumber(');
-section('    function flightCard(', '    function placeRow(');
+section('    function flightCard(', "    document.getElementById('closeFlightBtn')");
 const flights = vm.runInContext('FLIGHTS', c);
 vm.runInContext('let flightState = updateSavedFlights(FLIGHTS);', c);
 

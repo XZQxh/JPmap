@@ -3,12 +3,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
-const helpers = script.slice(script.indexOf('    function googleDirections('), script.indexOf('    function saveState('));
+const script = require('./source.cjs')('app-state.js', 'itinerary-ui.js');
+const helpers = require('./source.cjs')('legacy-flights.js', 'airports.js', 'navigation.js');
 const context = vm.createContext({ URL, places: [], escapeHtml: text => String(text) });
 vm.runInContext(helpers, context);
-vm.runInContext(script.slice(script.indexOf('    const CATS ='), script.indexOf('    const FLIGHTS =')), context);
+vm.runInContext(script.slice(script.indexOf('    const CATS ='), script.indexOf('    const STORE_KEY =')), context);
 vm.runInContext(script.slice(script.indexOf('    function dateLabel('), script.indexOf('    function dayNumber(')), context);
 vm.runInContext(script.slice(script.indexOf('    function placeRow('), script.indexOf('    function renderContent(')), context);
 

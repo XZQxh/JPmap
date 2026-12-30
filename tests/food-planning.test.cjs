@@ -4,12 +4,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const script = require('./source.cjs')('app-state.js', 'itinerary-ui.js');
 const appLinks = require('../app-links.js');
 const restaurant = { id: 'restaurant', name: '用餐计划', category: 'food', meal: 'lunch', date: '2027-02-13', lat: 35, lng: 139, bookingProvider: 'Tabelog', bookingUrl: 'https://tabelog.com/tokyo/A1301/A130101/13002526/' };
 function helpers() {
   const c = vm.createContext({ URL, places: [], escapeHtml: text => String(text), selectedDay: '2027-02-13', activeFilter: 'food', DAYS: ['2027-02-13', '2027-02-14'] });
-  for (const [start, end] of [['    const CATS =', '    const FLIGHTS ='], ['    function googleDirections(', '    function saveState('], ['    function dateLabel(', '    function dayNumber('], ['    function isPlaceOnDay(', '    function getFlight('], ['    function visiblePlaces(', '    function flightCard('], ['    function placeRow(', '    function renderContent(']]) vm.runInContext(script.slice(script.indexOf(start), script.indexOf(end)), c);
+  vm.runInContext(require('./source.cjs')('navigation.js'), c);
+  for (const [start, end] of [['    const CATS =', '    const STORE_KEY ='], ['    function dateLabel(', '    function dayNumber('], ['    function isPlaceOnDay(', '    function getFlight('], ['    function visiblePlaces(', '    function placeRow('], ['    function placeRow(', '    function renderContent(']]) vm.runInContext(script.slice(script.indexOf(start), script.indexOf(end)), c);
   return c;
 }
 test('lunch and dinner cards have dining icons and platform buttons; ordinary places have no meal marker', () => {
@@ -40,7 +41,7 @@ test('saving a restaurant preserves its meal and platform, and changing category
   let submit, saved;
   const fields = Object.fromEntries(Object.entries({ name: '午餐计划', address: '餐厅地址', bookingProvider: 'Tabelog', bookingUrl: restaurant.bookingUrl, category: 'food', meal: 'lunch', date: restaurant.date, note: '预约备注' }).map(([key, value]) => [key, { value }]));
   const c = vm.createContext({ URL, window: { JP_APP_LINKS: appLinks }, places: [{ ...restaurant, extra: 'keep' }], editingId: restaurant.id, editorCoords: { lat: 35, lng: 139 }, placeSearch: { needsSelection: () => false }, form: { elements: fields, addEventListener: (_, fn) => { submit = fn; } }, endDateSelect: { value: '' }, dialog: { close() {} }, saveState: () => { saved = JSON.parse(JSON.stringify(c.places)); }, renderAll() {}, showToast() {} });
-  vm.runInContext(script.slice(script.indexOf('    function safeBookingUrl('), script.indexOf('    function stayDetails(')), c);
+  vm.runInContext(require('./source.cjs')('navigation.js'), c);
   vm.runInContext(script.slice(script.indexOf("    form.addEventListener('submit'"), script.indexOf("    map?.on('click'")), c);
   submit({ preventDefault() {} });
   assert.equal(saved[0].meal, 'lunch');

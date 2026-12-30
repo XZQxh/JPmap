@@ -1,7 +1,5 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const { mobilePlatform, googleAppUrl, appUrl, bind, detectProvider, presetLaunch } = require('../app-links.js');
 const android = { userAgent: 'Mozilla/5.0 (Linux; Android 15) Chrome/130.0.0.0 Mobile Safari/537.36 EdgA/130.0.0.0' };
 const iphone = { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Version/18.0 Mobile/15E148 Safari/604.1' };
@@ -296,8 +294,7 @@ test('previously saved unrecognized Klook links are detected without editing the
 });
 
 test('all Maps entry points and booking links opt in, and the launcher is served and packaged', () => {
-  const root = path.join(__dirname, '..');
-  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const html = require('./source.cjs')('index.html', 'navigation.js', 'app-state.js');
   assert.match(html, /id="editorMapDetails" data-app-link="google"/);
   for (const name of ['navLink', 'placeDetailsLink']) {
     const body = html.slice(html.indexOf(`function ${name}(`)).split('\n    }')[0];
@@ -306,6 +303,6 @@ test('all Maps entry points and booking links opt in, and the launcher is served
   assert.match(html, /data-app-link="\$\{escapeHtml\(provider\)\}/);
   assert.match(html, /<script src="app-links\.js\?v=20261123-wechat-3"><\/script>/);
   assert.match(html, /JP_APP_LINKS\?\.bind\(document, window\)/);
-  assert.match(fs.readFileSync(path.join(root, 'server.js'), 'utf8'), /publicFiles\['\/app-links.js'\]/);
-  assert.match(fs.readFileSync(path.join(root, 'scripts/build-pages.cjs'), 'utf8'), /'app-links.js'/);
+  assert.ok(require('../scripts/public-files.cjs').includes('app-links.js'));
+  for (const file of ['server.js', 'scripts/build-pages.cjs']) assert.match(require('./source.cjs')(file), /public-files\.cjs/);
 });

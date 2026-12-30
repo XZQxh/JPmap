@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'map-controls.js'), 'utf8');
 const context = vm.createContext({});
 vm.runInContext(html.slice(html.indexOf('    function chooseSheetSnap('), html.indexOf('    function setMobileSheetState(')), context);
 const snap = context.chooseSheetSnap;
