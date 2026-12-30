@@ -22,7 +22,7 @@ async function assertFullMap(page) {
   });
   await page.waitForFunction(() => map.getCanvas().clientWidth === innerWidth && map.getCanvas().clientHeight === innerHeight);
   check(await page.locator('#mapFullscreenBtn').getAttribute('aria-pressed') === 'true', 'Fullscreen button reports active state');
-  for (const selector of ['.topbar', '.datebar', '.explore-tools', '.side-card']) {
+  for (const selector of ['.topbar', '.datebar', '.side-card']) {
     check(!await page.locator(selector).isVisible(), `${selector} gives its space to the map`);
   }
   check(await page.getByRole('button', { name: '退出全屏地图', exact: true }).isVisible(), 'Exit remains available');
@@ -66,6 +66,7 @@ async function assertRestored(page, before, state) {
       });
       await page.goto('http://127.0.0.1:18768/', { waitUntil: 'domcontentloaded' });
       await page.waitForFunction(() => map?.loaded());
+      check(!await page.locator('.map-label').isVisible(), 'Date button is hidden in the normal layout');
       check(!await page.locator('.map-date-chevron').isVisible(), 'Date chevron is hidden in the normal layout');
       await page.locator('[data-day="2027-02-13"]').click();
       if (mobile) await page.locator('#mobileSheetBtn').click();
@@ -112,14 +113,14 @@ async function assertRestored(page, before, state) {
       await assertFullMap(page);
       check(!await page.locator('#mapDateOptions').isVisible(), 'Choosing a date closes the picker');
       check(await page.locator('#map-kicker').innerText() === '2/18 周四', 'Map label shows the selected day');
-      check(await page.locator('#map-heading').innerText() === '东京', 'Map label shows the selected destination');
+      check(await page.locator('#map-heading').count() === 0, 'Map label omits location/address subtitle');
       check(await page.evaluate(() => map.getCenter().lng > 139), 'Map moves to the selected Tokyo itinerary');
       check(await page.locator('#datebar .active').getAttribute('data-day') === '2027-02-18', 'Main date bar stays in sync');
       await screenshot(page, `${mode}-date-switched`);
       await page.locator('#mapDateBtn').click();
       await page.locator('[data-map-day="unscheduled"]').click();
       await assertFullMap(page);
-      check(await page.locator('#map-kicker').innerText() === '自由收集', 'Unscheduled collection works in fullscreen');
+      check(await page.locator('#map-kicker').innerText() === '未排期', 'Unscheduled collection works in fullscreen');
       await page.locator('#mapDateBtn').click();
       await page.mouse.click(mobile ? 280 : 800, mobile ? 430 : 500);
       check(!await page.locator('#mapDateOptions').isVisible(), 'Clicking the map dismisses the picker');
@@ -139,7 +140,7 @@ async function assertRestored(page, before, state) {
       await page.locator('#mapDateBtn').click();
       await page.getByRole('button', { name: '退出全屏地图', exact: true }).click();
       check(!await page.locator('#mapDateOptions').isVisible(), 'Exiting fullscreen closes the picker');
-      check(await page.locator('#mapDateBtn').isDisabled(), 'Date picker is only interactive in fullscreen');
+      check(!await page.locator('.map-label').isVisible(), 'Date picker is hidden outside fullscreen');
       check(await page.locator('#datebar .active').getAttribute('data-day') === '2027-02-13', 'Selected day remains after exiting fullscreen');
       for (const source of ['mai', 'pilgrim']) {
         await page.locator(`#${source}Menu > summary`).click();
@@ -148,7 +149,7 @@ async function assertRestored(page, before, state) {
         await page.locator('#mapDateBtn').click();
         await page.locator('[data-map-day="2027-02-18"]').click();
         await assertFullMap(page);
-        check(await page.locator('#map-heading').innerText() === '东京', 'Choosing a trip date returns from nearby search to the trip map');
+        check(await page.locator('#map-kicker').innerText() === '2/18 周四', 'Choosing a trip date returns from nearby search to the trip map');
         check(!await page.locator(source === 'mai' ? '#maiPanel' : '#pilgrimPanel').isVisible(), 'Nearby search is closed after choosing a trip date');
         await page.getByRole('button', { name: '退出全屏地图', exact: true }).click();
       }

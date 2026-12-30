@@ -37,6 +37,9 @@
       <symbol id="icon-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></symbol>
       <symbol id="icon-shopping-bag" viewBox="0 0 24 24"><path d="M16 10a4 4 0 0 1-8 0" /><path d="M3.103 6.034h17.794" /><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z" /></symbol>
       <symbol id="icon-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
+      <symbol id="icon-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+      <symbol id="icon-cloud" viewBox="0 0 24 24"><path d="M18 19H8a7 7 0 1 1 6.7-9H18a4.5 4.5 0 1 1 0 9Z"/></symbol>
+      <symbol id="icon-calendar-cog" viewBox="0 0 24 24"><path d="M8 2v4m8-4v4M3 10h18m-11 11H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><circle cx="18" cy="18" r="3"/><path d="M18 13v2m0 6v2m-5-5h2m6 0h2m-8.5-3.5 1.4 1.4m4.2 4.2 1.4 1.4m0-7-1.4 1.4m-4.2 4.2-1.4 1.4"/></symbol>
   </defs></svg>
   <p id="workspaceWarning" role="alert" hidden></p>
   <main class="app" inert>
@@ -45,100 +48,91 @@
         <img class="brand-icon" src="assets/japan-map.svg" width="46" height="46" alt="" aria-hidden="true">
         <div><h1>日本旅行地图</h1></div>
       </div>
-      <div class="trip-meta"><span class="trip-badge"><button type="button" id="tripDatesBtn" class="trip-dates-button">设置行程日期</button></span><button type="button" class="theme-button" id="themeBtn" aria-haspopup="dialog" aria-controls="themeDialog" aria-label="主题切换"><span class="theme-dot" aria-hidden="true"></span><span class="theme-button-label">主题切换</span></button></div>
-    </header>
-
-    <nav class="datebar" id="datebar" aria-label="选择行程日期"></nav>
-    <div class="explore-tools">
-      <button class="tool-button" type="button" id="liveLocationBtn" aria-pressed="false" aria-label="显示我的位置" title="显示我的位置"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-locate-fixed"></use></svg><span class="location-label">显示我的位置</span></button>
-      <button class="tool-button weather-query-button" type="button" id="weatherBtn" aria-haspopup="dialog" aria-controls="weatherDialog"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-cloud-sun"></use></svg>天气预报</button>
-      <div class="search-groups" id="searchGroups">
-        <details class="search-menu" id="maiMenu" name="nearby-search">
-          <summary class="tool-button"><img class="maimai-icon" src="assets/maimai.ico" alt="" aria-hidden="true"><span id="maiBtnLabel">mai一下</span></summary>
-          <div class="search-origins" role="group" aria-label="机厅查询起点">
-            <button class="tool-button" type="button" id="maiBtn" title="使用当前位置查找 maimai DX 机厅"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-locate-fixed"></use></svg>当前位置</button>
-            <button class="tool-button" type="button" id="maiMapBtn"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-crosshair"></use></svg>地图中心</button>
-          </div>
-        </details>
-        <details class="search-menu" id="pilgrimMenu" name="nearby-search">
-          <summary class="tool-button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-clapperboard"></use></svg><span id="pilgrimBtnLabel">找找圣地</span></summary>
-          <div class="search-origins" role="group" aria-label="圣地查询起点">
-            <button class="tool-button" type="button" id="pilgrimBtn"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-locate-fixed"></use></svg>当前位置</button>
-            <button class="tool-button" type="button" id="pilgrimMapBtn"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-crosshair"></use></svg>地图中心</button>
-          </div>
-        </details>
+      <nav class="datebar" id="datebar" aria-label="选择行程日期"></nav>
+      <div class="trip-meta">
+        <button class="tool-button cloud-button" id="cloudBtn" type="button" aria-haspopup="dialog" aria-controls="cloudDialog" aria-label="未登录 · 仅保存在本机" title="未登录 · 仅保存在本机"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-cloud"></use></svg><i aria-hidden="true"></i><span id="cloudLabel">登录</span></button>
+        <button type="button" class="theme-button" id="themeBtn" aria-haspopup="dialog" aria-controls="themeDialog" aria-label="主题切换"><span class="theme-dot" aria-hidden="true"></span></button>
       </div>
-      <span class="position-status" id="positionStatus" role="status"></span>
-      <button class="tool-button cloud-button" id="cloudBtn" type="button" aria-haspopup="dialog" aria-controls="cloudDialog">登录 / 同步</button>
-    </div>
+    </header>
 
     <section class="layout">
       <div class="map-card">
         <div id="map" aria-label="旅行地图"></div>
         <div class="map-top">
           <div class="map-date-picker">
-            <button class="map-label" id="mapDateBtn" type="button" aria-expanded="false" aria-controls="mapDateOptions" title="切换行程日期" disabled><small id="map-kicker">行程地图</small><strong id="map-heading">日本旅行地图</strong><svg class="ui-icon map-date-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-chevron-down"></use></svg></button>
+            <button class="map-label" id="mapDateBtn" type="button" aria-expanded="false" aria-controls="mapDateOptions" title="切换行程日期" disabled><strong id="map-kicker">未排期</strong><svg class="ui-icon map-date-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-chevron-down"></use></svg></button>
             <div class="map-date-options" id="mapDateOptions" role="group" aria-label="选择地图行程日期" hidden></div>
           </div>
+          <div class="search-groups" id="searchGroups">
+            <details class="search-menu" id="maiMenu" name="nearby-search">
+              <summary class="tool-button"><img class="maimai-icon" src="assets/maimai.ico" alt="" aria-hidden="true"><span id="maiBtnLabel">mai一下</span></summary>
+              <div class="search-origins" role="group" aria-label="机厅查询起点">
+                <button class="tool-button" type="button" id="maiBtn" title="使用当前位置查找 maimai DX 机厅"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-locate-fixed"></use></svg>当前位置</button>
+                <button class="tool-button" type="button" id="maiMapBtn"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-crosshair"></use></svg>地图中心</button>
+              </div>
+            </details>
+            <details class="search-menu" id="pilgrimMenu" name="nearby-search">
+              <summary class="tool-button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-clapperboard"></use></svg><span id="pilgrimBtnLabel">找找圣地</span></summary>
+              <div class="search-origins" role="group" aria-label="圣地查询起点">
+                <button class="tool-button" type="button" id="pilgrimBtn"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-locate-fixed"></use></svg>当前位置</button>
+                <button class="tool-button" type="button" id="pilgrimMapBtn"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-crosshair"></use></svg>地图中心</button>
+              </div>
+            </details>
+          </div>
           <div class="map-top-actions">
-            <button class="map-action compass" id="compassBtn" type="button" aria-label="恢复正北朝上" title="恢复正北朝上">
-              <svg viewBox="0 0 32 32" aria-hidden="true">
-                <path fill="#d84747" d="M13 8V1h1.5l3 4.5V1H19v7h-1.5l-3-4.5V8zM16 9l5 10-5-2-5 2z"/>
-                <path fill="#52667b" d="M16 30l5-11-5-2-5 2z"/>
-              </svg>
-            </button>
-            <button class="map-action mobile-only" id="mobileMapOptionsBtn" type="button" aria-label="地图设置" aria-expanded="false" aria-controls="mapOptions"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-settings"></use></svg></button>
+            <button class="map-action" id="mobileMapOptionsBtn" type="button" aria-label="地图设置" aria-expanded="false" aria-controls="mapOptions"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-layers"></use></svg></button>
             <button class="map-action" id="mapFullscreenBtn" type="button" aria-label="全屏地图" title="全屏地图" aria-pressed="false" aria-controls="map"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-maximize"></use></svg><span id="mapFullscreenLabel">全屏</span></button>
             <button class="map-action" id="mapAddBtn" type="button" aria-label="在地图上添加地点"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-map-pin"></use></svg>添加</button>
           </div>
         </div>
-        <div class="map-legend" id="mapLegend"></div>
+        <button class="tool-button" type="button" id="liveLocationBtn" aria-pressed="false" aria-label="显示我的位置" title="显示我的位置"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-locate-fixed"></use></svg></button>
         <div class="map-notice" id="mapNotice" role="status" hidden><span id="mapNoticeText"></span><button type="button" id="retryTiles">重试</button></div>
         <div class="map-options" id="mapOptions"><select id="basemapSelect" aria-label="底图样式"><option value="color">彩色旅行地图</option><option value="vector">淡色简洁地图</option><option value="fallback">国土地理院备用</option></select><label><input id="railToggle" type="checkbox" checked>轨道与车站</label><label><input id="routeToggle" type="checkbox" checked>行程连线</label></div>
       </div>
 
       <aside class="side-card">
-        <button class="sheet-toggle" id="mobileSheetBtn" type="button" aria-expanded="false" aria-controls="tripPanelDetails" title="上下拖动横线调整面板大小，也可点击切换"><span id="mobileSheetSummary">当天行程</span><span id="mobileSheetAction">展开</span></button>
-        <label class="sheet-date-picker">行程日期<select id="mobileSheetDate" aria-label="全屏行程日期"></select></label>
+        <div class="sheet-head">
+          <button class="sheet-toggle" id="mobileSheetBtn" type="button" aria-expanded="false" aria-controls="tripPanelDetails"><span id="mobileSheetSummary"></span></button>
+          <button class="sheet-date" id="sheetDateBtn" type="button" aria-controls="mapDateOptions" aria-expanded="false"><span></span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron-down"></use></svg></button>
+          <button id="sheetWeatherBtn" type="button" aria-haspopup="dialog" aria-controls="weatherDialog" hidden></button>
+        </div>
         <div class="side-details" id="tripPanelDetails">
         <div class="side-head">
-          <div class="eyebrow" id="dayLabel">2/12 周五</div>
-          <div class="side-title-row"><h2 class="side-title" id="dayTitle">我的收藏</h2><span class="weather-note" id="daySubtitle"></span></div>
+          <h2 class="side-title" id="dayTitle"></h2><span id="dayCount"></span>
+          <button class="tool-button weather-query-button" type="button" id="weatherBtn" aria-haspopup="dialog" aria-controls="weatherDialog"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-cloud-sun"></use></svg><span id="weatherSummary">天气</span></button>
         </div>
         <div class="filter-row" id="filters" aria-label="地点类别筛选"></div>
         <div class="content-scroll">
           <section class="mai-panel" id="maiPanel" hidden aria-label="附近 maimai DX 机厅">
-            <div class="mai-heading"><h3><img class="maimai-icon" src="assets/maimai.ico" alt="" aria-hidden="true">附近 maimai DX 机厅</h3><button class="close-btn" type="button" id="closeMaiBtn" aria-label="收起附近机厅"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg></button></div>
+            <div class="mai-heading"><h3><img class="maimai-icon" src="assets/maimai.ico" alt="" aria-hidden="true">附近机厅 · <span id="maiCount">0</span></h3><button class="close-btn" type="button" id="closeMaiBtn" aria-label="收起附近机厅"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg></button></div>
             <p class="mai-status" id="maiStatus" role="status"></p>
-            <p class="nav-note">nearcade 5 km 档，可能包含更远但交通便捷的机厅。</p>
-            <a class="place-nav" id="nearSourceLink" href="https://nearca.de/" target="_blank" rel="noopener noreferrer">在 nearcade 查看</a>
             <div id="maiResults"></div>
+            <a class="place-nav" id="nearSourceLink" href="https://nearca.de/" target="_blank" rel="noopener noreferrer">在 nearcade 查看</a>
+            <p class="nav-note">来源：nearcade 5 km 档，含部分较远机厅。</p>
           </section>
           <section class="mai-panel pilgrim-panel" id="pilgrimPanel" hidden aria-label="附近巡礼圣地">
-            <div class="mai-heading"><h3><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-clapperboard"></use></svg>附近巡礼圣地</h3><select id="pilgrimRadius" aria-label="巡礼搜索半径"><option value="2">2 km</option><option value="5" selected>5 km</option><option value="15">15 km</option></select><button class="close-btn" type="button" id="closePilgrimBtn" aria-label="收起附近圣地"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg></button></div>
+            <div class="mai-heading"><h3><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-clapperboard"></use></svg>附近圣地 ·</h3><select id="pilgrimRadius" aria-label="巡礼搜索半径"><option value="2">2 km</option><option value="5" selected>5 km</option><option value="15">15 km</option></select><button class="close-btn" type="button" id="closePilgrimBtn" aria-label="收起附近圣地"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-x"></use></svg></button></div>
             <p class="mai-status" id="pilgrimStatus" role="status"></p>
             <details class="work-settings"><summary>管理关注作品 <span id="workCount"></span></summary>
               <div id="workList"></div>
               <form class="work-add" id="workForm"><input id="workInput" required maxlength="200" aria-label="Bangumi 作品关键词、ID 或链接" placeholder="作品关键词、ID 或链接"><button id="workSubmit" type="submit" class="button secondary">搜索</button></form>
               <div id="workMatches" aria-live="polite"></div>
-              <p class="nav-note">用关键词搜索 Bangumi 动画，或粘贴作品 ID、Bangumi / Anitabi 链接直接添加。</p>
-              <p class="nav-note">最多 20 部；续作、剧场版需单独添加。</p>
+              <p class="nav-note">搜索 Bangumi 或粘贴作品 ID、Bangumi / Anitabi 链接，最多 20 部，续作和剧场版需单独添加。</p>
             </details>
             <button class="button secondary" type="button" id="refreshPilgrimBtn">刷新并重查</button>
             <select class="work-filter" id="workFilter" aria-label="筛选巡礼作品" hidden></select>
             <div id="pilgrimResults"></div>
             <button class="button secondary" type="button" id="morePilgrimBtn" hidden>显示更多圣地</button>
-            <p class="pilgrim-attribution">资料：<a href="https://anitabi.cn/" target="_blank" rel="noopener noreferrer">Anitabi 巡礼地图</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a><br>截图与原始资料来源见各点位；距离为直线距离，请遵守现场参观规定。</p>
+            <p class="pilgrim-attribution">资料：<a href="https://anitabi.cn/" target="_blank" rel="noopener noreferrer">Anitabi</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a> · 距离为直线距离</p>
           </section>
           <div id="dayContent"></div>
           <p class="sr-only" id="sortInstructions">长按手柄拖动调整顺序；也可聚焦手柄后按上下方向键移动，Home 或 End 移到开头或末尾。拖动时按 Escape 取消。</p>
           <div class="sr-only" id="sortStatus" role="status" aria-live="polite" aria-atomic="true"></div>
         </div>
         <div class="itinerary-add-actions">
-          <button class="quick-add" id="quickAddBtn" type="button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-plus"></use></svg>添加地点或备注</button>
+          <button class="quick-add" id="quickAddBtn" type="button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-plus"></use></svg>添加地点</button>
           <button class="quick-add" id="addFlightBtn" type="button" aria-haspopup="dialog" aria-controls="flightEditorDialog"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-plane"></use></svg>添加航班</button>
         </div>
-        <p class="footnote" id="cloudFootnote">行程保存在本机；登录后可跨设备同步。</p>
         </div>
       </aside>
     </section>
@@ -146,7 +140,7 @@
 
 
   <dialog class="theme-dialog" id="themeDialog" aria-labelledby="themeTitle">
-    <div class="dialog-head"><h2 id="themeTitle">主题切换</h2><button class="close-btn" type="button" id="closeThemeBtn" aria-label="关闭主题切换">×</button></div>
+    <div class="dialog-head"><h2 id="themeTitle">主题切换</h2><button class="close-btn" type="button" id="closeThemeBtn" aria-label="关闭主题切换"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-x"></use></svg></button></div>
     <div class="theme-options" role="group" aria-label="选择主题">
       <button type="button" class="theme-option" data-theme-choice="ocean" style="--swatch:#285a86" aria-pressed="false">海盐蓝</button>
       <button type="button" class="theme-option" data-theme-choice="sakura" style="--swatch:#a14665" aria-pressed="false">樱花粉</button>
@@ -157,13 +151,13 @@
   </dialog>
 
   <dialog id="flightDialog" class="flight-dialog" aria-labelledby="flightDialogTitle">
-    <div class="dialog-head"><h2 id="flightDialogTitle">航班详情</h2><button class="button secondary" type="button" id="closeFlightBtn" aria-label="收起航班详情">收起</button></div>
+    <div class="dialog-head"><h2 id="flightDialogTitle">航班详情</h2><button class="close-btn" type="button" id="closeFlightBtn" aria-label="关闭航班详情"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-x"></use></svg></button></div>
     <div class="dialog-body" id="flightDetailContent"></div>
   </dialog>
 
   <dialog id="flightEditorDialog" class="flight-editor" aria-labelledby="flightEditorTitle">
     <form id="flightEditorForm">
-      <div class="dialog-head"><h2 id="flightEditorTitle">添加航班</h2><button class="close-btn" type="button" id="closeFlightEditorBtn" aria-label="关闭航班编辑">×</button></div>
+      <div class="dialog-head"><h2 id="flightEditorTitle">添加航班</h2><button class="close-btn" type="button" id="closeFlightEditorBtn" aria-label="关闭航班编辑"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-x"></use></svg></button></div>
       <div class="dialog-body">
         <div class="field-row">
           <label class="field"><span>航班号</span><input name="code" required maxlength="12" placeholder="HO1337" autocapitalize="characters"></label>
@@ -180,6 +174,7 @@
           <label class="field"><span>出发日期</span><input name="date" type="date" required></label>
           <label class="field"><span>起飞时间</span><input name="fromTime" type="time" required></label>
         </div>
+        <button class="zone-summary" type="button" id="fromZoneBtn" hidden></button>
         <label class="field"><span>出发地时区 UTC</span><input name="fromUtcOffset" required maxlength="6" placeholder="+08:00" aria-describedby="flightTimezoneHint"></label>
         <h3 class="flight-editor-section">到达</h3>
         <label class="field"><span>到达机场</span><input name="toName" required maxlength="100" placeholder="大阪关西"></label>
@@ -191,6 +186,7 @@
           <label class="field"><span>到达日期</span><input name="endDate" type="date" required></label>
           <label class="field"><span>到达时间</span><input name="toTime" type="time" required></label>
         </div>
+        <button class="zone-summary" type="button" id="toZoneBtn" hidden></button>
         <label class="field"><span>到达地时区 UTC</span><input name="toUtcOffset" required maxlength="6" placeholder="+09:00" aria-describedby="flightTimezoneHint"></label>
         <p class="nav-note" id="flightTimezoneHint">中国为 +08:00，日本为 +09:00；其他地区填写出行当天的 UTC 时差。</p>
         <label class="field"><span>预订状态</span><select name="confirmed"><option value="true">已订</option><option value="false">待订</option></select></label>
@@ -207,7 +203,7 @@
           <label class="field"><span>航班备注</span><textarea name="personalNote" maxlength="500" rows="2"></textarea></label>
         </details>
         <p id="flightEditorError" class="flight-editor-error" role="alert"></p>
-        <div class="dialog-actions"><button class="button danger" id="deleteFlightBtn" type="button" hidden>删除航班</button><span style="flex:1"></span><button class="button secondary" id="cancelFlightEditorBtn" type="button">取消</button><button class="button primary" type="submit">保存航班</button></div>
+        <div class="dialog-actions"><button class="button danger" id="deleteFlightBtn" type="button" hidden>删除</button><span style="flex:1"></span><button class="button secondary" id="cancelFlightEditorBtn" type="button">取消</button><button class="button primary" type="submit">保存</button></div>
       </div>
     </form>
   </dialog>
@@ -230,30 +226,33 @@
       <div class="dialog-body">
         <div class="field">
           <label for="placeName">地点名称或地址</label>
-          <div class="place-search-controls"><input id="placeName" name="name" required maxlength="80" autocomplete="off" aria-describedby="placeSearchStatus" placeholder="地点名、日文地址、经纬度或 Google 地图链接"><button class="button secondary" id="placeSearchBtn" type="button">搜索地址</button><button class="button secondary" id="placePinBtn" type="button">地图点选 / 微调</button></div>
+          <div class="place-search-controls"><input id="placeName" name="name" required maxlength="80" autocomplete="off" aria-describedby="placeSearchStatus" placeholder="地点名、日文地址、经纬度或 Google 地图链接"><button class="button secondary" id="placeSearchBtn" title="联网搜索发送关键词与参考位置" type="button">搜索地址</button><button class="button secondary" id="placePinBtn" type="button">地图点选 / 微调</button></div>
         </div>
         <p class="place-search-status" id="placeSearchStatus" role="status" aria-live="polite"></p>
         <div class="place-search-map" id="placeSearchMap" role="region" aria-label="候选地点地图，编号与下方候选一致" hidden></div>
         <p class="place-search-map-message" id="placeSearchMapMessage" hidden>候选地图加载失败，仍可从下方列表选择地址。</p>
         <div class="place-search-results" id="placeSearchResults" role="group" aria-label="候选地址" aria-busy="false"></div>
-        <p class="place-search-source"><a href="https://photon.komoot.io/" target="_blank" rel="noopener noreferrer">Photon</a> · <a href="https://maps.gsi.go.jp/" target="_blank" rel="noopener noreferrer">国土地理院</a> · <a href="https://nominatim.openstreetmap.org/" target="_blank" rel="noopener noreferrer">Nominatim</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>。联网搜索发送关键词与参考位置。</p>
-        <label class="field"><span>完整地址</span><input name="address" maxlength="240" placeholder="填写地点的完整地址"></label>
-        <details class="location-details" id="editorLocationDetails" hidden><summary>位置详情</summary><div class="coord-caption" id="coordCaption"></div></details>
+        <p class="place-search-source" id="placeSearchSource" hidden><a href="https://photon.komoot.io/" target="_blank" rel="noopener noreferrer">Photon</a> · <a href="https://maps.gsi.go.jp/" target="_blank" rel="noopener noreferrer">国土地理院</a> · <a href="https://nominatim.openstreetmap.org/" target="_blank" rel="noopener noreferrer">Nominatim</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a></p>
         <div class="field-row">
           <label class="field"><span>类别</span><select name="category" id="categorySelect"></select></label>
           <label class="field"><span>安排日期</span><select name="date" id="dateSelect"></select></label>
         </div>
         <label class="field" id="endDateField" hidden><span>住宿结束日期</span><select name="endDate" id="endDateSelect"></select></label>
         <label class="field" id="mealField" hidden><span>用餐安排</span><select name="meal"><option value="">未指定</option><option value="lunch">午餐</option><option value="dinner">晚餐</option></select></label>
+        <label class="field"><span>完整地址</span><input name="address" maxlength="240" placeholder="填写地点的完整地址"></label>
+        <div class="location-links">
+          <a class="nav-link app-link" id="editorMapDetails" data-app-link="google" target="_blank" rel="noopener noreferrer" hidden><img class="app-icon" src="assets/google-maps.png" alt="" aria-hidden="true"><span>在 Google 地图查看</span></a>
+          <details class="location-details" id="editorLocationDetails" hidden><summary>位置详情</summary><div class="coord-caption" id="coordCaption"></div></details>
+        </div>
         <div id="bookingFields">
-          <label class="field"><span>关联平台（可选）</span><select name="bookingProvider"><option value="">自动识别 / 未指定</option><option value="Airbnb">Airbnb</option><option value="携程">携程</option><option value="Agoda">Agoda</option><option value="Klook">Klook</option><option value="HopeGoo">HopeGoo</option><option value="Tabelog">Tabelog · 微信小程序</option><option value="其他">其他</option></select></label>
           <label class="field"><span>预订或活动链接（可选）</span><input name="bookingUrl" type="url" maxlength="2048" placeholder="粘贴平台分享的完整网页链接" aria-describedby="bookingLinkHint"></label>
+          <button type="button" id="changeProviderBtn" hidden></button>
+          <label class="field" hidden><span>关联平台（可选）</span><select name="bookingProvider"><option value="">自动识别 / 未指定</option><option value="Airbnb">Airbnb</option><option value="携程">携程</option><option value="Agoda">Agoda</option><option value="Klook">Klook</option><option value="HopeGoo">HopeGoo</option><option value="Tabelog">Tabelog · 微信小程序</option><option value="其他">其他</option></select></label>
           <p class="nav-note" id="bookingLinkHint">粘贴链接后自动识别平台；手机优先打开 App。</p>
           <a class="place-nav app-link" id="editorBookingLink" target="_blank" rel="noopener noreferrer" hidden></a>
         </div>
         <label class="field"><span>备注</span><textarea name="note" maxlength="500" placeholder="地址、营业时间、巡礼出处等"></textarea></label>
-        <a class="nav-link app-link" id="editorMapDetails" data-app-link="google" target="_blank" rel="noopener noreferrer" hidden><img class="app-icon" src="assets/google-maps.png" alt="" aria-hidden="true"><span>在 Google 地图查看</span></a>
-        <div class="dialog-actions"><button class="button danger" id="deleteBtn" type="button" hidden>删除地点</button><span style="flex:1"></span><button class="button secondary" type="button" id="cancelBtn">取消</button><button class="button primary" type="submit">保存地点</button></div>
+        <div class="dialog-actions"><button class="button danger" id="deleteBtn" type="button" hidden>删除</button><span style="flex:1"></span><button class="button secondary" type="button" id="cancelBtn">取消</button><button class="button primary" type="submit">保存</button></div>
       </div>
     </form>
   </dialog>
@@ -261,12 +260,12 @@
 
   <dialog id="tripSettingsDialog" class="cloud-dialog" aria-labelledby="tripSettingsTitle">
     <form id="tripSettingsForm">
-      <div class="cloud-heading"><h2 id="tripSettingsTitle">行程日期</h2><button type="button" class="close-btn" id="closeTripSettingsBtn" aria-label="关闭行程日期">×</button></div>
+      <div class="cloud-heading"><h2 id="tripSettingsTitle">行程日期</h2><button type="button" class="close-btn" id="closeTripSettingsBtn" aria-label="关闭行程日期"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-x"></use></svg></button></div>
       <label>出发日期<input name="startDate" type="date" required></label>
       <label>结束日期<input name="endDate" type="date" required></label>
       <p>修改范围不会删除地点，范围外的安排可在“未排期”中调整。</p>
       <p id="tripSettingsError" role="status"></p>
-      <div class="cloud-actions"><button class="button primary" type="submit">保存日期</button></div>
+      <div class="dialog-actions"><span style="flex:1"></span><button type="button" id="cancelTripSettingsBtn" class="button secondary">取消</button><button class="button primary" type="submit">保存</button></div>
     </form>
   </dialog>
   <dialog id="cloudDialog" class="cloud-dialog" aria-labelledby="cloudTitle">
@@ -283,9 +282,11 @@
     </form>
     <div id="cloudSignedIn" hidden><div class="cloud-actions"><button type="button" class="button" id="cloudRefreshBtn" data-cloud-action>立即同步</button><button type="button" class="button secondary" id="cloudLogoutBtn" data-cloud-action>退出登录</button></div></div>
     <div id="cloudChoices" hidden><p>请选择要保留的行程。替换前会在当前浏览器自动保存备份。</p><div class="cloud-diff" id="cloudDiff" hidden></div><div class="cloud-actions"><button type="button" class="button" id="cloudUseRemoteBtn" data-cloud-action>使用云端行程</button><button type="button" class="button secondary" id="cloudUseLocalBtn" data-cloud-action>上传本机行程</button></div></div>
-    <div class="cloud-actions"><button type="button" class="button secondary" id="cloudExportBtn">导出本机备份</button><button type="button" class="button secondary" id="cloudImportBtn">导入备份</button></div>
+    <details id="cloudBackupGroup"><summary>备份与恢复</summary>
+      <div class="cloud-actions"><button type="button" class="button secondary" id="cloudExportBtn">导出本机备份</button><button type="button" class="button secondary" id="cloudImportBtn">导入备份</button></div>
     <input type="file" id="cloudImportFile" accept="application/json,.json" hidden>
-    <details id="cloudBackups"><summary>替换前的自动备份</summary><label>选择备份<select id="cloudBackupSelect"></select></label><div class="cloud-actions"><button type="button" class="button secondary" id="cloudRestoreBtn">恢复到本机</button></div></details>
+      <details id="cloudBackups"><summary>替换前的自动备份</summary><label>选择备份<select id="cloudBackupSelect"></select></label><div class="cloud-actions"><button type="button" class="button secondary" id="cloudRestoreBtn">恢复到本机</button></div></details>
+    </details>
   </dialog>
   <script src="supabase-config.js"></script>
   <script src="trip-data.js"></script>
@@ -324,7 +325,7 @@
       function refresh() {
         const theme = root.dataset.theme;
         button.setAttribute('aria-label', `主题切换，当前${names[theme]}`);
-        button.title = `主题切换 · ${names[theme]}`;
+        button.title = `主题切换，当前${names[theme]}`;
         document.querySelector('meta[name="theme-color"]').content = papers[theme];
         options.forEach(option => option.setAttribute('aria-pressed', String(option.dataset.themeChoice === theme)));
       }

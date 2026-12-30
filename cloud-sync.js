@@ -315,9 +315,12 @@
         privacy.textContent = '已隐藏上一个账号的行程。请腾出浏览器存储空间后刷新页面。' + state.text;
       }
       message.textContent = state.text;
-      const footnote = document.getElementById('cloudFootnote');
-      if (footnote) footnote.textContent = state.text;
-      button.textContent = state.text === '已同步' ? '行程 · 已同步' : state.signedIn ? '行程同步' : '登录 / 同步';
+      const failed = /失败|未完成|不足|不可用/.test(state.text);
+      const synced = state.text === '已同步';
+      const label = failed ? '同步失败' : !state.signedIn ? '登录' : synced ? '已同步' : '未同步';
+      document.getElementById('cloudLabel').textContent = label;
+      button.setAttribute('data-status', label);
+      button.setAttribute('aria-label', state.text);
       button.title = state.text;
       form.hidden = state.signedIn;
       document.getElementById('cloudAuthTabs').hidden = state.signedIn;
@@ -341,6 +344,7 @@
     controller = createController({ storage: localStorage, getSnapshot, applySnapshot, onState: show, scope: config?.url || 'supabase-unconfigured',
       transport: { load: () => rpc('jpmap_load', {}), save: (payload, version) => rpc('jpmap_save', { p_payload: payload, p_expected_version: version }) } });
     root.JP_SYNC_CHANGE = () => controller.changed();
+    show(controller.state());
     async function restore() {
       const result = await auth.getSession();
       if (result.error) throw result.error;

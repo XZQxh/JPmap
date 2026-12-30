@@ -1,38 +1,76 @@
     function updateMobileSheetSummary() {
-      const label = maiView.active ? '附近机厅' : pilgrimView.active ? '附近圣地' : dayTitle()[0];
-      document.getElementById('mobileSheetSummary').textContent = `${selectedDay === 'unscheduled' ? '未排期' : dateLabel(selectedDay)} · ${label}`;
-      document.getElementById('mobileSheetDate').value = selectedDay;
+      const mode = maiView.active ? '附近机厅' : pilgrimView.active ? '附近圣地' : '';
+      const summary = document.getElementById('mobileSheetSummary');
+      const dateButton = document.getElementById('sheetDateBtn');
+      summary.textContent = mode || `${itineraryDate()} · ${placesForDay(selectedDay).length} 个地点`;
+      dateButton.hidden = mobileSheetState !== 'full' || !!mode || !DAYS.length;
+      dateButton.querySelector('span').textContent = itineraryDate();
+      summary.hidden = !dateButton.hidden;
+      document.getElementById('map-kicker').textContent = mode || itineraryDate();
+      document.getElementById('mapDateBtn').disabled = !mapFullscreen || (!DAYS.length && !mode);
     }
-    let mobileSheetState = 'collapsed';
+    let mobileSheetState = 'collapsed', mobileSheetHeight = null;
     let sheetDrag = null, ignoreSheetClickUntil = 0;
     const sheetStates = ['collapsed', 'half', 'full'];
     function sheetSnapHeights() {
-      const appStyle = getComputedStyle(document.querySelector('.app'));
-      const full = Math.max(58, window.innerHeight - parseFloat(appStyle.paddingTop) - parseFloat(appStyle.paddingBottom));
+      const full = Math.max(58, window.innerHeight);
       return [58, Math.max(58, Math.min(window.innerHeight * .56, 480, full)), full];
     }
-    function chooseSheetSnap(height, velocity, startHeight, startIndex, heights) {
+    function sheetProgress(height, heights) {
+      const min = heights[0], max = heights[2];
+      return Math.max(0, Math.min(1, (height - min) / Math.max(1, max - min)));
+    }
+    function chooseSheetSnap(height, velocity, startHeight, heights) {
+      const min = heights[0], max = heights[2], span = Math.max(1, max - min);
+      const bottomZone = Math.min(96, span * .14);
+      const topZone = Math.min(110, span * .14);
       const travel = height - startHeight;
       const flick = Math.abs(travel) >= 18 && Math.abs(velocity) >= .45;
-      const projected = height + (flick ? Math.max(-3, Math.min(3, velocity)) * 160 : 0);
-      let closest = heights.reduce((best, value, index) => Math.abs(value - projected) < Math.abs(heights[best] - projected) ? index : best, 0);
-      if (flick && velocity * travel > 0) {
-        closest = velocity > 0 ? Math.max(closest, Math.min(2, startIndex + 1)) : Math.min(closest, Math.max(0, startIndex - 1));
-      }
-      return Math.max(0, Math.min(2, closest));
+      const inertia = flick ? Math.max(-2.2, Math.min(2.2, velocity)) * 120 : 0;
+      const projected = Math.max(min, Math.min(max, height + inertia));
+      if (projected <= min + bottomZone) return { state: 'collapsed', height: min };
+      if (projected >= max - topZone) return { state: 'full', height: max };
+      return { state: 'half', height: Math.round(projected) };
     }
-    function setMobileSheetState(state) {
+    function setMobileSheetState(state, customHeight = null) {
       mobileSheetState = sheetStates.includes(state) ? state : 'collapsed';
       const sheet = document.querySelector('.side-card');
-      sheet.classList.remove('sheet-dragging'); sheet.style.removeProperty('height');
+      const mobile = window.matchMedia('(max-width: 850px)').matches;
+      sheet.classList.remove('sheet-dragging');
+      if (!mobile) {
+        mobileSheetHeight = null;
+        sheet.style.removeProperty('height');
+        sheet.style.removeProperty('--sheet-progress');
+      } else {
+        const heights = sheetSnapHeights();
+        if (mobileSheetState === 'collapsed') {
+          mobileSheetHeight = null;
+          sheet.style.removeProperty('height');
+          sheet.style.setProperty('--sheet-progress', '0');
+        } else if (mobileSheetState === 'full') {
+          mobileSheetHeight = null;
+          sheet.style.removeProperty('height');
+          sheet.style.setProperty('--sheet-progress', '1');
+        } else {
+          if (Number.isFinite(customHeight)) {
+            mobileSheetHeight = Math.round(Math.max(heights[0], Math.min(heights[2], customHeight)));
+            sheet.style.height = `${mobileSheetHeight}px`;
+          } else {
+            mobileSheetHeight = null;
+            sheet.style.removeProperty('height');
+          }
+          const effective = mobileSheetHeight ?? heights[1];
+          sheet.style.setProperty('--sheet-progress', sheetProgress(effective, heights).toFixed(4));
+        }
+      }
       sheet.classList.toggle('sheet-open', mobileSheetState !== 'collapsed');
       sheet.classList.toggle('sheet-full', mobileSheetState === 'full');
       sheet.dataset.sheetState = mobileSheetState;
       const button = document.getElementById('mobileSheetBtn');
-      const labels = { collapsed: ['展开', '已收起'], half: ['全屏', '半屏'], full: ['收起', '全屏'] };
+      const labels = { collapsed: ['展开', '已收起'], half: ['全屏', mobileSheetHeight != null ? '已展开' : '半屏'], full: ['收起', '全屏'] };
       button.setAttribute('aria-expanded', String(mobileSheetState !== 'collapsed'));
       button.setAttribute('aria-label', `行程面板 · ${labels[mobileSheetState][1]} · 点击${labels[mobileSheetState][0]}，或上下拖动`);
-      document.getElementById('mobileSheetAction').textContent = labels[mobileSheetState][0];
+      setMapDatePickerOpen(false);
       updateMobileSheetSummary();
     }
     function setMobileSheetOpen(open) {
@@ -46,11 +84,17 @@
       if (drag.moved) {
         // Pointer release can synthesize a click; that click must not change the snap again.
         ignoreSheetClickUntil = performance.now() + 350;
-        const height = document.querySelector('.side-card').getBoundingClientRect().height;
-        const velocity = event && event.timeStamp - drag.lastTime <= 100 ? drag.velocity : 0;
-        const target = cancelled ? drag.startState : sheetStates[chooseSheetSnap(height, velocity, drag.startHeight, sheetStates.indexOf(drag.startState), sheetSnapHeights())];
-        setMobileSheetState(target);
-      } else if (cancelled) setMobileSheetState(drag.startState);
+        if (cancelled) {
+          setMobileSheetState(drag.startState, drag.startState === 'half' ? drag.startCustomHeight : null);
+        } else {
+          const height = document.querySelector('.side-card').getBoundingClientRect().height;
+          const velocity = event && event.timeStamp - drag.lastTime <= 100 ? drag.velocity : 0;
+          const target = chooseSheetSnap(height, velocity, drag.startHeight, sheetSnapHeights());
+          setMobileSheetState(target.state, target.state === 'half' ? target.height : null);
+        }
+      } else if (cancelled) {
+        setMobileSheetState(drag.startState, drag.startState === 'half' ? drag.startCustomHeight : null);
+      }
     }
     function closeSearchMenus() {
       document.querySelectorAll('.search-menu[open]').forEach(menu => { menu.open = false; });
@@ -62,10 +106,14 @@
     const mapFullscreenButton = document.getElementById('mapFullscreenBtn');
     let mapFullscreen = false, ownsNativeFullscreen = false;
     function setMapDatePickerOpen(open, restoreFocus = false) {
-      const button = document.getElementById('mapDateBtn'), options = document.getElementById('mapDateOptions');
+      const sheet = !mapFullscreen && mobileSheetState === 'full';
+      const button = document.getElementById(sheet ? 'sheetDateBtn' : 'mapDateBtn');
+      const options = document.getElementById('mapDateOptions');
+      if (open) button.parentElement.append(options);
       options.hidden = !open;
-      document.querySelector('.map-card').classList.toggle('map-date-open', open);
-      button.setAttribute('aria-expanded', String(open));
+      for (const id of ['mapDateBtn', 'sheetDateBtn']) {
+        document.getElementById(id).setAttribute('aria-expanded', String(open && button.id === id));
+      }
       if (open) {
         closeSearchMenus(); setMobileMapOptionsOpen(false);
         const selected = options.querySelector('[aria-current="date"]') || options.querySelector('button');
@@ -94,12 +142,13 @@
     function setMapFullscreen(active) {
       mapFullscreen = active;
       document.body.classList.toggle('map-fullscreen', active);
+      if (!active) document.querySelector('#datebar .active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       mapFullscreenButton.setAttribute('aria-pressed', String(active));
       mapFullscreenButton.setAttribute('aria-label', active ? '退出全屏地图' : '全屏地图');
       mapFullscreenButton.title = active ? '退出全屏地图（Esc）' : '全屏地图';
       document.getElementById('mapFullscreenLabel').textContent = active ? '退出全屏' : '全屏';
       mapFullscreenButton.querySelector('use').setAttribute('href', active ? '#icon-minimize' : '#icon-maximize');
-      document.getElementById('mapDateBtn').disabled = !active;
+      updateMobileSheetSummary();
       setMapDatePickerOpen(false);
       closeSearchMenus(); setMobileMapOptionsOpen(false);
       requestAnimationFrame(() => map?.resize());
@@ -134,7 +183,7 @@
     sheetHandle.addEventListener('pointerdown', event => {
       if (!window.matchMedia('(max-width: 850px)').matches || !event.isPrimary || event.button !== 0 || sheetDrag) return;
       sheetDrag = { pointerId: event.pointerId, startY: event.clientY, lastY: event.clientY, lastTime: event.timeStamp,
-        velocity: 0, moved: false, startHeight: document.querySelector('.side-card').getBoundingClientRect().height, startState: mobileSheetState };
+        velocity: 0, moved: false, startHeight: document.querySelector('.side-card').getBoundingClientRect().height, startState: mobileSheetState, startCustomHeight: mobileSheetHeight };
       sheetHandle.setPointerCapture(event.pointerId);
     });
     sheetHandle.addEventListener('pointermove', event => {
@@ -146,8 +195,12 @@
       if (dt > 0) drag.velocity = (drag.lastY - event.clientY) / dt;
       drag.lastY = event.clientY; drag.lastTime = event.timeStamp;
       const sheet = document.querySelector('.side-card'), heights = sheetSnapHeights();
+      const nextHeight = Math.max(heights[0], Math.min(heights[2], drag.startHeight + travel));
+      const progress = sheetProgress(nextHeight, heights);
       sheet.classList.add('sheet-open', 'sheet-dragging');
-      sheet.style.height = `${Math.max(heights[0], Math.min(heights[2], drag.startHeight + travel))}px`;
+      sheet.classList.toggle('sheet-full', progress >= .999);
+      sheet.style.height = `${nextHeight}px`;
+      sheet.style.setProperty('--sheet-progress', progress.toFixed(4));
     });
     sheetHandle.addEventListener('pointerup', event => finishSheetDrag(event));
     sheetHandle.addEventListener('pointercancel', event => finishSheetDrag(event, true));
@@ -161,9 +214,8 @@
       const target = { ArrowUp: Math.min(2, index + 1), ArrowDown: Math.max(0, index - 1), Home: 0, End: 2 }[event.key];
       if (target != null) { event.preventDefault(); setMobileSheetState(sheetStates[target]); }
     });
-    document.getElementById('mobileSheetDate').addEventListener('change', event => {
-      selectedDay = event.target.value || 'unscheduled'; activeFilter = 'all'; renderAll();
-      document.querySelector('.content-scroll').scrollTop = 0;
+    document.getElementById('sheetDateBtn').addEventListener('click', () => {
+      setMapDatePickerOpen(document.getElementById('mapDateOptions').hidden);
     });
     document.querySelectorAll('.search-menu').forEach(menu => menu.addEventListener('toggle', () => {
       if (menu.open) setMobileMapOptionsOpen(false);
@@ -176,10 +228,20 @@
       closeSearchMenus(); setMobileSheetOpen(true);
       document.querySelector('.content-scroll').scrollTop = 0;
     }));
-    ['closeMaiBtn', 'closePilgrimBtn'].forEach(id => document.getElementById(id).addEventListener('click', () => setMobileSheetOpen(false)));
+    ['closeMaiBtn', 'closePilgrimBtn'].forEach(id => document.getElementById(id).addEventListener('click', () => {
+      updateMobileSheetSummary();
+      document.querySelector('.content-scroll').scrollTop = 0;
+    }));
     document.getElementById('datebar').addEventListener('click', () => { closeSearchMenus(); setMobileMapOptionsOpen(false); });
+    document.getElementById('datebar').addEventListener('wheel', event => {
+      const bar = event.currentTarget;
+      if (event.ctrlKey || event.deltaX || !event.deltaY || bar.scrollWidth <= bar.clientWidth) return;
+      const previous = bar.scrollLeft;
+      bar.scrollLeft += event.deltaY * (event.deltaMode === 1 ? 16 : 1);
+      if (bar.scrollLeft !== previous) event.preventDefault();
+    }, { passive: false });
     document.addEventListener('click', event => {
-      if (!event.target.closest('.map-date-picker')) setMapDatePickerOpen(false);
+      if (!event.target.closest('.map-date-picker, #sheetDateBtn, #mapDateOptions')) setMapDatePickerOpen(false);
       if (!event.target.closest('.search-menu')) closeSearchMenus();
       if (!event.target.closest('.map-options, #mobileMapOptionsBtn')) setMobileMapOptionsOpen(false);
     });
@@ -191,5 +253,9 @@
         if (menu) { closeSearchMenus(); menu.querySelector('summary').focus(); return; }
         setMobileMapOptionsOpen(false); setMobileSheetOpen(false);
       }
+    });
+    window.addEventListener('resize', () => {
+      if (sheetDrag) return;
+      setMobileSheetState(mobileSheetState, mobileSheetState === 'half' ? mobileSheetHeight : null);
     });
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => map?.resize()).observe(document.querySelector('.map-card'));

@@ -58,6 +58,7 @@ const server = require('../server.js');
         assert.equal(probe.code, '42501', 'Expected initialized database to deny anonymous access; missing functions, invalid keys and network errors are not success');
       }
       await page.screenshot({ path: path.join(__dirname, `../previews/cloud-${name}.png`) });
+      await page.locator('#cloudBackupGroup > summary').click();
       const downloadEvent = page.waitForEvent('download');
       await page.locator('#cloudExportBtn').click();
       const download = await downloadEvent;
@@ -81,7 +82,7 @@ const server = require('../server.js');
       await page.locator('#calendarSettingsBtn').click();
       await page.locator('#tripSettingsForm [name="startDate"]').fill('2028-12-30');
       await page.locator('#tripSettingsForm [name="endDate"]').fill('2029-01-02');
-      await page.getByRole('button', { name: '保存日期', exact: true }).click();
+      await page.locator('#tripSettingsForm button[type="submit"]').click();
       assert.equal(await page.locator('[data-day="2029-01-02"]').count(), 1);
       await page.screenshot({ path: path.join(__dirname, `../previews/empty-trip-${name}.png`) });
       await page.reload({ waitUntil: 'domcontentloaded' });

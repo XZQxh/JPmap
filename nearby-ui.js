@@ -37,7 +37,7 @@
         content.innerHTML = `<div class="popup-title">${escapeHtml(shop.name)}</div><p class="nav-note">${escapeHtml(nearby.gameInfo(shop))}</p>${arcadeActions(shop)}`;
         bindArcadeActions(content, shop);
         const marker = new maplibregl.Marker({ element: pinIcon('maimai', false, shop.name), anchor: 'bottom' })
-          .setLngLat([pos.lng, pos.lat]).setPopup(new maplibregl.Popup({ offset: 30, maxWidth: '300px' }).setDOMContent(content)).addTo(map);
+          .setLngLat([pos.lng, pos.lat]).setPopup(mapPopup({ offset: 30, maxWidth: '300px' }).setDOMContent(content)).addTo(map);
         arcadeMarkers.push(marker); bounds.push([pos.lat, pos.lng]);
       });
       if (focus) {
@@ -53,9 +53,8 @@
     }
     function updateMaiMapLabels() {
       if (!maiView.active) return;
-      document.getElementById('map-kicker').textContent = '附近机厅 · nearcade 5 km 档';
-      document.getElementById('map-heading').textContent = maiView.fromMapCenter ? '地图中心附近' : '当前位置附近';
-      document.getElementById('mapLegend').innerHTML = `<span class="legend-item">${CATS.maimai.icon}maimai DX · ${maiView.rows.length} 家</span>`;
+      document.getElementById('map-kicker').textContent = '附近机厅';
+      document.getElementById('maiCount').textContent = maiView.rows.length;
     }
     async function searchMai(useMapCenter = false) {
       if (!nearby || !locationTracker) return;
@@ -84,7 +83,7 @@
         maiView.rows = result.shops;
         updateMaiMapLabels();
         const count = result.shops.length;
-        status.textContent = `${useMapCenter ? '地图中心附近' : '当前位置附近'} · ${count ? `${count} 家机厅` : '暂无机厅结果'} · 查询于 ${new Date().toLocaleTimeString('zh-CN')}。按 nearcade 返回顺序显示；移动后可再次点击刷新。`;
+        status.textContent = count ? '' : '暂无机厅结果';
         document.getElementById('maiResults').innerHTML = result.shops.map((shop, i) => `<article class="arcade-card"><h4>${i + 1}. ${escapeHtml(shop.name)}</h4>
           <p>${Number.isFinite(shop.distance) ? `来源距离 ${shop.distance.toFixed(1)} km · ` : ''}${escapeHtml(nearby.gameInfo(shop))}</p>${arcadeActions(shop)}</article>`).join('');
         bindArcadeActions(document.getElementById('maiResults'));
@@ -127,10 +126,7 @@
     }
     function updatePilgrimMapLabels() {
       if (!pilgrimView.active) return;
-      document.getElementById('map-kicker').textContent = `找找圣地 · 关注作品 · ${pilgrimView.radiusKm} km`;
-      document.getElementById('map-heading').textContent = pilgrimView.fromMapCenter ? '地图中心附近' : '当前位置附近';
-      const works = pilgrimView.works.filter(({ work }) => !pilgrimView.filter || String(work.id) === pilgrimView.filter);
-      document.getElementById('mapLegend').innerHTML = works.map(({ work }) => `<span class="legend-item"><i class="legend-dot" style="--dot:${pilgrimage.color(work.color, work.id)}"></i>${escapeHtml(work.name)}</span>`).join('') || `<span class="legend-item">✦ 关注作品 · ${pilgrimView.radiusKm} km</span>`;
+      document.getElementById('map-kicker').textContent = '附近圣地';
     }
     function pilgrimActions(row) {
       return `<div class="nav-links">${navLink('Google 地图导航', row)}<a class="place-nav" href="${escapeHtml(row.sourceUrl)}" target="_blank" rel="noopener noreferrer">Anitabi 作品地图</a><button class="button secondary" type="button" data-add-pilgrim="${escapeHtml(row.key)}">加入${selectedDay === 'unscheduled' ? '未排期' : '当天计划'}</button></div>`;
@@ -172,7 +168,7 @@
       const bounds = [[origin.lat, origin.lng]];
       filteredPilgrims().forEach(row => {
         const content = document.createElement('div'); content.className = 'arcade-card'; content.innerHTML = pilgrimBody(row); bindPilgrimActions(content);
-        const popup = new maplibregl.Popup({ className: 'pilgrim-popup', offset: 30, maxWidth: '310px' }).setDOMContent(content);
+        const popup = mapPopup({ className: 'pilgrim-popup', offset: 30, maxWidth: '310px' }).setDOMContent(content);
         popup.on('open', () => requestAnimationFrame(() => {
           if (!popup.isOpen() || !matchMedia('(max-width: 850px)').matches) return;
           const box = popup.getElement().getBoundingClientRect();
@@ -213,9 +209,22 @@
       if (!pilgrimage) { showToast('巡礼组件未加载，请重启 start.cmd 后刷新'); return; }
       if (!previousOrigin && useMapCenter && !map) { showToast('地图未启动，请使用当前位置查询'); return; }
       const entries = followedWorks.filter(work => work.enabled);
-      if (!entries.length) { document.getElementById('pilgrimPanel').hidden = false; document.querySelector('.work-settings').open = true; document.getElementById('pilgrimStatus').textContent = '请先勾选至少一部关注作品。'; return; }
       maiJob++; maiController?.abort(); maiController = null; maiView.active = false; maiView.rows = []; maiView.origin = null;
       document.getElementById('maiPanel').hidden = true; setMaiBusy(false); clearArcadeMarkers();
+      if (!entries.length) {
+        closePilgrims(false);
+        pilgrimView.active = true;
+        pilgrimView.fromMapCenter = useMapCenter;
+        updatePilgrimMapLabels();
+        document.getElementById('pilgrimPanel').hidden = false;
+        document.getElementById('pilgrimResults').replaceChildren();
+        document.getElementById('workFilter').hidden = true;
+        document.getElementById('morePilgrimBtn').hidden = true;
+        document.getElementById('pilgrimDiagnostics')?.remove();
+        document.querySelector('.work-settings').open = true;
+        document.getElementById('pilgrimStatus').textContent = '请先勾选至少一部关注作品。';
+        return;
+      }
       const epoch = ++pilgrimJob; pilgrimController?.abort(); const controller = new AbortController(); pilgrimController = controller;
       Object.assign(pilgrimView, { active: true, origin: null, rows: [], works: [], fromMapCenter: useMapCenter, filter: '', shown: 30 });
       pilgrimView.radiusKm ??= pilgrimage.RADIUS_KM;
@@ -281,7 +290,7 @@
     function followWork(id, name) {
       if (followedWorks.some(work => work.id === id)) { showToast('这部作品已在关注列表中'); return; }
       if (followedWorks.length >= 20) { showToast('最多关注 20 部作品，请先移除暂不需要的作品'); return; }
-      followedWorks.push({ id, name: name || `作品 ${id}`, enabled: true });
+      followedWorks.push({ id, name: name || '未命名作品', enabled: true });
       workInput.value = '';
       clearWorkMatches();
       changeWorks();
@@ -309,7 +318,7 @@
         for (const work of matches) {
           const row = document.createElement('div');
           row.className = 'work-item';
-          const info = [work.original !== work.name && work.original, work.date, '#' + work.id].filter(Boolean).join(' · ');
+          const info = [work.original !== work.name && work.original, work.date].filter(Boolean).join(' · ');
           const followed = followedWorks.some(item => item.id === work.id);
           row.innerHTML = `<span>${escapeHtml(work.name)}<small>${escapeHtml(info)}</small></span><button type="button" ${followed ? 'disabled' : ''}>${followed ? '已关注' : '添加'}</button>`;
           row.querySelector('button').addEventListener('click', () => followWork(work.id, work.name));

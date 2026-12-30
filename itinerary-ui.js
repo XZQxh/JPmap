@@ -1,11 +1,4 @@
     function refreshTripDates() {
-      const datesButton = document.getElementById('tripDatesBtn');
-      datesButton.textContent = trip ? `${trip.startDate} — ${trip.endDate}` : '设置行程日期';
-      datesButton.dataset.compact = trip ? `${trip.startDate}\n${trip.endDate}` : '设置行程日期';
-      datesButton.setAttribute('aria-label', datesButton.textContent);
-      const mobileDate = document.getElementById('mobileSheetDate');
-      mobileDate.innerHTML = `<option value="unscheduled">未排期</option>` + DAYS.map(d => `<option value="${d}">${dateLabel(d, true)}</option>`).join('');
-      mobileDate.value = selectedDay;
       const weatherDate = document.getElementById('weatherDate');
       const previous = weatherDate.value;
       weatherDate.innerHTML = DAYS.map(d => `<option value="${d}">${d.slice(0, 4)} · ${dateLabel(d, true)}</option>`).join('');
@@ -19,7 +12,7 @@
       document.getElementById('tripSettingsError').textContent = '';
       document.getElementById('tripSettingsDialog').showModal();
     }
-    document.getElementById('tripDatesBtn').addEventListener('click', openTripSettings);
+    document.getElementById('cancelTripSettingsBtn').addEventListener('click', () => document.getElementById('tripSettingsDialog').close());
     document.getElementById('closeTripSettingsBtn').addEventListener('click', () => document.getElementById('tripSettingsDialog').close());
     document.getElementById('tripSettingsForm').addEventListener('submit', event => {
       event.preventDefault();
@@ -35,42 +28,51 @@
     });
     function renderDates() {
       const bar = document.getElementById('datebar');
-      bar.innerHTML = DAYS.map(day => {
-        const flight = getFlight(day);
-        return `<button type="button" class="date-chip ${day === selectedDay ? 'active' : ''} ${flight ? 'flight-day' : ''}" data-day="${day}"><span>${dateLabel(day).split('/')[0]}月</span><strong>${dateLabel(day).split('/')[1]}</strong></button>`;
-      }).join('') + `<button type="button" class="date-chip unscheduled ${selectedDay === 'unscheduled' ? 'active' : ''}" data-day="unscheduled"><span>收藏</span><strong>未排期</strong></button><button type="button" class="date-chip" id="calendarSettingsBtn"><span>行程</span><strong>设置日期</strong></button>`;
+      bar.innerHTML = DAYS.map((day, index) => {
+        const [month, number] = dateLabel(day).split('/');
+        const heading = !index || number === '1' ? `<span class="month-label">${month}月</span>` : '';
+        return `${heading}<button type="button" class="date-chip ${day === selectedDay ? 'active' : ''} ${getFlight(day) ? 'flight-day' : ''}" data-day="${day}" aria-label="${itineraryDate(day)}" aria-pressed="${day === selectedDay}"><span>${itineraryDate(day).slice(-1)}</span><strong>${number}</strong></button>`;
+      }).join('') + `<button type="button" class="date-chip unscheduled ${selectedDay === 'unscheduled' ? 'active' : ''}" data-day="unscheduled" aria-pressed="${selectedDay === 'unscheduled'}">未排期</button>
+        <button type="button" class="date-chip" id="calendarSettingsBtn" aria-label="设置行程日期" title="设置行程日期">${DAYS.length ? '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-calendar-cog"></use></svg>' : '设置行程日期'}</button>`;
+      bar.querySelector('.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       document.getElementById('calendarSettingsBtn').addEventListener('click', openTripSettings);
       bar.querySelectorAll('[data-day]').forEach(btn => btn.addEventListener('click', () => {
+        if (maiView.active) closeMai(false);
+        if (pilgrimView.active) closePilgrims(false);
+        document.querySelector('.content-scroll').scrollTop = 0;
         selectedDay = btn.dataset.day; activeFilter = 'all'; renderAll(); map?.resize();
       }));
       document.getElementById('mapDateOptions').innerHTML = [...DAYS, 'unscheduled'].map(day => {
-        const label = day === 'unscheduled' ? '未排期' : dateLabel(day, true);
-        const location = day === 'unscheduled' ? '自由收集' : dayLocation(day);
-        return `<button type="button" class="map-date-option" data-map-day="${day}"${day === selectedDay ? ' aria-current="date"' : ''}><span>${label}</span><strong>${escapeHtml(location)}</strong></button>`;
+        const label = itineraryDate(day);
+        return `<button type="button" class="map-date-option" data-map-day="${day}"${day === selectedDay ? ' aria-current="date"' : ''}><span>${label}</span><strong>· ${placesForDay(day).length} 个地点</strong></button>`;
       }).join('');
     }
     function renderFilters() {
-      const items = [['all', '全部'], ...Object.entries(CATS).filter(([key]) => key !== 'flight').map(([key, c]) => [key, c.label])];
+      const categories = new Set(placesForDay(selectedDay).map(place => place.category));
+      if (categories.size < 2 || !categories.has(activeFilter)) activeFilter = 'all';
+      const items = [['all', '全部'], ...Object.entries(CATS).filter(([key]) => categories.has(key)).map(([key, c]) => [key, c.label])];
       const node = document.getElementById('filters');
+      node.hidden = categories.size < 2;
       node.innerHTML = items.map(([key, label]) => `<button type="button" class="filter-chip ${activeFilter === key ? 'active' : ''}" data-filter="${key}">${key === 'all' ? '' : key === 'food' ? '<span class="filter-food-icon" aria-hidden="true"></span>' : CATS[key].icon}${label}</button>`).join('');
       node.querySelectorAll('[data-filter]').forEach(btn => btn.addEventListener('click', () => { activeFilter = btn.dataset.filter; renderAll(); }));
     }
-    function dayLocation(day) { return places.find(place => isPlaceOnDay(place, day))?.name || '旅行地图'; }
-    function dayTitle() {
-      if (selectedDay === 'unscheduled') return ['我的收藏', '先把想去的地方存起来'];
-      return ['旅行行程', ''];
-    }
     function visiblePlaces() {
-      const all = selectedDay === 'unscheduled' ? places.filter(p => !p.date || !DAYS.some(day => isPlaceOnDay(p, day))) : places.filter(p => isPlaceOnDay(p, selectedDay));
+      const all = placesForDay(selectedDay);
       return activeFilter === 'all' ? all : all.filter(p => p.category === activeFilter);
+    }
+    function placesForDay(day) {
+      return day === 'unscheduled' ? places.filter(p => !p.date || !DAYS.some(d => isPlaceOnDay(p, d))) : places.filter(p => isPlaceOnDay(p, day));
     }
     function placeRow(place, index, total) {
       const cat = CATS[place.category] || CATS.sight;
-      const dateText = !place.date ? '未排期' : (place.endDate && place.endDate !== place.date ? `${dateLabel(place.date)}–${dateLabel(place.endDate)}` : dateLabel(place.date));
+      const stay = place.category === 'stay';
+      const details = [mealLabel(place), place.workName, place.category === 'anime' && place.episode && `第 ${place.episode} 集`,
+        stay && place.date && place.endDate && place.endDate !== place.date && `${dateLabel(place.date)}–${dateLabel(place.endDate)}`,
+        stay && place.address].filter(Boolean).map(escapeHtml).join(' · ');
       return `<div class="place-row" style="--place-soft:${cat.soft};--place-color:${cat.color}">
-        <div class="place-icon" aria-hidden="true">${cat.icon}</div>
-        <div><button type="button" class="place-open" data-open="${escapeHtml(place.id)}"><span class="place-main"><strong>${escapeHtml(place.name)}</strong><span>${cat.label}${mealLabel(place) ? ' · ' + mealLabel(place) : ''} · ${dateText}${place.workName ? ' · ' + escapeHtml(place.workName) : ''}${place.category === 'anime' && place.episode ? ' · 第 ' + escapeHtml(place.episode) + ' 集' : ''}</span></span>${placePilgrimThumb(place)}</button>${stayDetails(place)}${placeDetailsLink(place)}</div>
-        <div class="place-actions"><button class="sort-handle" type="button" data-sort-handle="${escapeHtml(place.id)}" aria-label="调整${escapeHtml(place.name)}的顺序" aria-describedby="sortInstructions" title="长按拖动调整顺序；键盘上下方向键移动" ${total < 2 ? 'disabled' : ''}><svg viewBox="0 0 18 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="6" r="1.5"/><circle cx="12" cy="6" r="1.5"/><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="6" cy="18" r="1.5"/><circle cx="12" cy="18" r="1.5"/></svg></button></div>
+        <div class="place-icon" role="img" aria-label="${cat.label}" title="${cat.label}">${cat.icon}</div>
+        <div><button type="button" class="place-open" data-open="${escapeHtml(place.id)}"><span class="place-main"><strong>${escapeHtml(place.name)}</strong>${details ? `<span>${details}</span>` : ''}</span>${placePilgrimThumb(place)}</button>${bookingLink(place)}</div>
+        <div class="place-actions">${placeDetailsLink(place, 'place-map')}<button class="sort-handle" type="button" data-sort-handle="${escapeHtml(place.id)}" aria-label="调整${escapeHtml(place.name)}的顺序" aria-describedby="sortInstructions" title="长按拖动调整顺序；键盘上下方向键移动" ${total < 2 ? 'disabled' : ''}><svg viewBox="0 0 18 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="6" r="1.5"/><circle cx="12" cy="6" r="1.5"/><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="6" cy="18" r="1.5"/><circle cx="12" cy="18" r="1.5"/></svg></button></div>
       </div>`;
     }
     function placePilgrimThumb(place) {
@@ -80,7 +82,7 @@
     function itineraryList(list) {
       return `<div class="itinerary-list" role="list" aria-label="行程地点">${list.map((place, index) => {
         const next = list[index + 1];
-        const route = next ? `<div class="route-between">${navLink('Google 地图导航', next, place, 'route-link', `从${place.name}到${next.name}的 Google 地图导航`, '<span class="route-direction" aria-hidden="true"></span>')}</div>` : '';
+        const route = next ? `<div class="route-between">${navLink('导航', next, place, 'route-link', `从${place.name}到${next.name}的 Google 地图导航`, '<span class="route-direction" aria-hidden="true"></span>')}</div>` : '';
         return `<div class="itinerary-stop" role="listitem" data-place-id="${escapeHtml(place.id)}">${placeRow(place, index, list.length)}${route}</div>`;
       }).join('')}</div>`;
     }
@@ -97,8 +99,6 @@
           : '';
         return `<div class="itinerary-flight">${date}${flightCard(item)}${entryLink}</div>`;
       }).join('');
-      const label = selectedDay === 'unscheduled' ? '已收藏地点' : '当天安排';
-      html += `<div class="section-label"><span>${label}</span><span>${list.length} 个地点</span></div>`;
       html += list.length ? itineraryList(list) : `<div class="empty">${selectedDay === 'unscheduled' ? '暂无收藏' : '暂无安排'}</div>`;
       content.innerHTML = html;
       content.querySelectorAll('[data-flight]').forEach(btn => btn.addEventListener('click', () => openFlightDetails(btn.dataset.flight)));
@@ -106,10 +106,10 @@
     }
     function renderAll() {
       refreshTripDates(); renderDates(); renderFilters();
-      const [title, subtitle] = dayTitle();
-      document.getElementById('dayTitle').textContent = title;
-      document.getElementById('daySubtitle').textContent = subtitle;
-      document.getElementById('dayLabel').textContent = selectedDay === 'unscheduled' ? '未排期' : dateLabel(selectedDay, true);
+      document.getElementById('dayTitle').textContent = itineraryDate();
+      document.getElementById('dayCount').textContent = `${placesForDay(selectedDay).length} 个地点`;
+      document.getElementById('weatherBtn').hidden = selectedDay === 'unscheduled';
+      updateWeatherSummary();
       renderContent(); renderMap();
       weatherPanel?.render();
       updateMobileSheetSummary();
@@ -145,6 +145,7 @@
       pinButton: document.getElementById('placePinBtn'), getCoords: () => editorCoords,
       status: document.getElementById('placeSearchStatus'), list: document.getElementById('placeSearchResults'),
       mapHost: document.getElementById('placeSearchMap'), mapMessage: document.getElementById('placeSearchMapMessage'),
+      sourceNote: document.getElementById('placeSearchSource'),
       client: window.JP_PLACE_SEARCH.createClient(),
       getBias: () => { const center = map?.getCenter(); return center ? { lat: center.lat, lng: center.lng } : null; },
       onInvalidate: () => { editorCoords = null; updateEditorLocation(); },
@@ -195,6 +196,12 @@
       document.getElementById('endDateField').hidden = e.target.value !== 'stay';
       document.getElementById('mealField').hidden = e.target.value !== 'food';
     });
+    const changeProvider = document.getElementById('changeProviderBtn');
+    changeProvider.addEventListener('click', () => {
+      changeProvider.hidden = true;
+      form.elements.bookingProvider.closest('label').hidden = false;
+      form.elements.bookingProvider.focus();
+    });
     function updateBookingPreview() {
       const url = safeBookingUrl(form.elements.bookingUrl.value.trim());
       const provider = form.elements.bookingProvider.value;
@@ -208,7 +215,11 @@
       }
       const launch = url ? window.JP_APP_LINKS?.presetLaunch(provider, url, navigator) : null;
       const detected = window.JP_APP_LINKS?.detectProvider(url);
-      document.getElementById('bookingLinkHint').textContent = launch?.kind === 'wechat-code' ? '手机点击后显示小程序口令，可复制并打开微信使用；保留原餐厅网页，暂不保证直达原餐厅。'
+      changeProvider.hidden = !url || !provider || !detected;
+      changeProvider.textContent = `${provider === detected ? '已识别' : '已选择'}：${provider} · 更改`;
+      form.elements.bookingProvider.closest('label').hidden = !form.elements.bookingUrl.value.trim() || !changeProvider.hidden;
+      document.getElementById('bookingLinkHint').textContent = url && !detected && !provider ? '未识别平台，可手动选择。'
+        : launch?.kind === 'wechat-code' ? '手机点击后显示小程序口令，可复制并打开微信使用；保留原餐厅网页，暂不保证直达原餐厅。'
         : launch?.home ? '此链接会先打开 App 首页；原房源或订单链接保留在“打开网页版”中。'
         : provider && detected && provider !== detected ? `链接属于 ${detected}，请核对所选平台。`
         : url && !launch && window.JP_APP_LINKS?.PRESETS[provider] && window.JP_APP_LINKS.mobilePlatform(navigator) ? '暂不能转换此分享短链或页面；请改用平台的完整页面链接，或打开网页版。'
@@ -216,7 +227,7 @@
     }
     form.elements.bookingUrl.addEventListener('input', () => {
       const detected = window.JP_APP_LINKS?.detectProvider(form.elements.bookingUrl.value.trim());
-      if (detected) form.elements.bookingProvider.value = detected;
+      form.elements.bookingProvider.value = detected || '';
       updateBookingPreview();
     });
     form.elements.bookingProvider.addEventListener('change', updateBookingPreview);

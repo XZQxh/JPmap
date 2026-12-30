@@ -141,7 +141,7 @@ test('pinButton opens preview map, supports click/drag fine-tuning without overw
   assert.equal(selects.at(-1).locationAccuracy, 'user-provided');
   assert.equal(selects.at(-1).address, '');
   assert.equal(ui.needsSelection(), false);
-  assert.match(elements.status.textContent, /35\.01234, 135\.75678/);
+  assert.equal(elements.status.textContent, '已微调位置');
 
   markerEvents.dragend();
   assert.equal(selects.length, 2);

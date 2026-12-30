@@ -1,3 +1,4 @@
+    let updateWeatherSummary = () => {};
     if (window.JP_WEATHER && window.JP_WEATHER_UI) {
       const weatherDialog = document.getElementById('weatherDialog');
       const weatherDate = document.getElementById('weatherDate');
@@ -5,10 +6,39 @@
       const dailyTab = document.getElementById('dailyWeatherTab');
       const fujiTab = document.getElementById('fujiWeatherTab');
       let weatherView = 'daily';
+      const weather = window.JP_WEATHER;
+      // The dialog initiates requests. Share its cache without sending travel coordinates on page load.
+      const cache = weather.createClient();
+      const client = {
+        read: cache.read,
+        async load(location, options) {
+          const result = await cache.load(location, options);
+          updateWeatherSummary();
+          return result;
+        }
+      };
+      const compact = document.getElementById('sheetWeatherBtn');
+      updateWeatherSummary = () => {
+        const location = selectedDay !== 'unscheduled' && weather.forecastRange(selectedDay).status === 'available'
+          ? weather.locationsForDay(selectedDay, places)[0] : null;
+        const state = location && client.read(location);
+        const daily = !state?.stale && state?.data && weather.dailyFor(state.data, selectedDay);
+        const temperature = Number.isFinite(daily?.max) && Number.isFinite(daily?.min)
+          ? `${Math.round(daily.max)}° / ${Math.round(daily.min)}°` : '';
+        document.getElementById('weatherSummary').textContent = temperature || '天气';
+        compact.hidden = selectedDay === 'unscheduled';
+        compact.toggleAttribute('data-empty', !temperature);
+        compact.textContent = temperature.replaceAll(' ', '') || '天气';
+        for (const button of [compact, document.getElementById('weatherBtn')]) {
+          button.setAttribute('aria-label', temperature ? `${location.name}天气 ${temperature}` : '天气');
+        }
+      };
+      compact.addEventListener('click', () => document.getElementById('weatherBtn').click());
+      weatherDialog.addEventListener('close', () => updateWeatherSummary());
       weatherDate.innerHTML = DAYS.map(date => `<option value="${date}">${date.slice(0, 4)} · ${dateLabel(date, true)}</option>`).join('');
       weatherDate.value = DAYS.includes(selectedDay) ? selectedDay : DAYS[0];
       weatherPanel = window.JP_WEATHER_UI.createPanel({
-        host: weatherContent, getDay: () => weatherDate.value, getPlaces: () => places, getDays: () => DAYS,
+        host: weatherContent, client, getDay: () => weatherDate.value, getPlaces: () => places, getDays: () => DAYS,
         getView: () => weatherView, isActive: () => weatherDialog.open
       });
       function selectWeatherView(view, focus = false) {
@@ -36,7 +66,11 @@
         weatherDialog.showModal(); selectWeatherView(weatherView, true);
       });
       document.getElementById('closeWeatherBtn').addEventListener('click', () => weatherDialog.close());
-      setInterval(() => { if (!document.hidden && weatherDialog.open) weatherPanel.render({ refresh: true }); }, window.JP_WEATHER.TTL);
+      setInterval(() => {
+        if (document.hidden) return;
+        updateWeatherSummary();
+        if (weatherDialog.open) weatherPanel.render({ refresh: true });
+      }, weather.TTL);
       document.addEventListener('visibilitychange', () => { if (!document.hidden && weatherDialog.open) weatherPanel.render(); });
     }
     const itinerarySort = window.JP_ITINERARY_SORT.bind(document.getElementById('dayContent'), {
@@ -76,4 +110,8 @@
     if (document.getElementById('workspaceWarning')?.hidden !== false) document.querySelector('main.app').inert = false;
     setMobileSheetState('collapsed');
     setTimeout(() => map?.resize(), 100);
-    window.addEventListener('resize', () => { finishSheetDrag(null, true); map?.resize(); });
+    window.addEventListener('resize', () => {
+      finishSheetDrag(null, true);
+      if (!mapFullscreen && !matchMedia('(max-width: 850px)').matches) setMapDatePickerOpen(false);
+      map?.resize();
+    });

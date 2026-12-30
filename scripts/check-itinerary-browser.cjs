@@ -206,7 +206,7 @@ async function checkRoutes(page) {
       }
 
       // Unscheduled items use the same persistence and navigation behavior.
-      if (touch) await page.locator('#mobileSheetDate').selectOption('unscheduled');
+      if (touch) { await page.locator('#sheetDateBtn').click(); await page.locator('[data-map-day="unscheduled"]').click(); }
       else await page.locator('[data-day="unscheduled"]').click();
       assert.deepEqual(await order(page), ['u1', 'u2']); checks++;
       await page.locator('[data-sort-handle="u1"]').focus();
@@ -216,7 +216,7 @@ async function checkRoutes(page) {
       await screenshot(page, `${name}-unscheduled`);
 
       // Restore representative itinerary for the final screenshot.
-      if (touch) await page.locator('#mobileSheetDate').selectOption(date);
+      if (touch) { await page.locator('#sheetDateBtn').click(); await page.locator(`[data-map-day="${date}"]`).click(); }
       else await page.locator(`[data-day="${date}"]`).click();
       await page.locator('.content-scroll').evaluate(el => { el.scrollTop = 0; });
       await screenshot(page, `${name}-final`);

@@ -7,7 +7,7 @@
       const dayOffset = flight.endDate ? Math.round((Date.parse(flight.endDate) - Date.parse(flight.date)) / 86400000) : 0;
       const arrivalDay = dayOffset ? ` (${dayOffset > 0 ? '+' : ''}${dayOffset}天)` : '';
       return `<button type="button" class="flight-card" data-flight="${escapeHtml(flight.id)}" aria-haspopup="dialog" aria-controls="flightDialog" aria-label="${escapeHtml(flight.code)} ${escapeHtml(flight.airline)}，${escapeHtml(flight.fromTime)} ${escapeHtml(flight.fromTerminal)} 至 ${escapeHtml(flight.toTime)} ${escapeHtml(flight.toTerminal)}${arrivalDay}，${confirmed ? '已订' : '待订'}${hints.length ? '，' + hints.join('，') : ''}，查看详情">
-        <span class="flight-top"><span class="flight-label"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-plane"></use></svg><strong>${escapeHtml(flight.code)}</strong><span class="flight-airline">${escapeHtml(flight.airline)}</span></span><span class="flight-status ${confirmed ? 'confirmed' : ''}">${confirmed ? '✓ 已订' : '待订'}</span></span>
+        <span class="flight-top"><span class="flight-label"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-plane"></use></svg><strong>${escapeHtml(flight.code)}</strong><span class="flight-airline">${escapeHtml(flight.airline)}</span></span><span class="flight-status ${confirmed ? 'confirmed' : ''}">${confirmed ? '已订' : '待订'}</span></span>
         <span class="flight-compact-route"><span><strong>${escapeHtml(flight.fromTime)}</strong> ${escapeHtml(flight.from || flight.fromName)} ${escapeHtml(flight.fromTerminal)}</span><span class="route-arrow" aria-hidden="true">→</span><span><strong>${escapeHtml(flight.toTime)}</strong> ${escapeHtml(flight.to || flight.toName)} ${escapeHtml(flight.toTerminal)}${arrivalDay}</span></span>
         ${hints.length ? `<span class="flight-boarding-hints">${hints.map(hint => `<span>${hint}</span>`).join('')}</span>` : ''}
       </button>`;
@@ -42,7 +42,7 @@
       const saved = flightState.find(item => item.id === flight.id) || flight;
       const personalNote = saved.personalNote || '';
       const lookup = flightLookupLinks(flight);
-      return `<div class="flight-detail-meta"><span>${escapeHtml(flight.airline)} · ${escapeHtml(flight.code)}</span><span class="flight-status ${flight.confirmed !== false ? 'confirmed' : ''}">${flight.confirmed !== false ? '✓ 机票已订' : '待订'}</span><button class="flight-edit-action" type="button" data-edit-flight="${escapeHtml(flight.id)}">编辑航班</button></div>
+      return `<div class="flight-detail-meta"><span>${escapeHtml(flight.airline)} · ${escapeHtml(flight.code)}</span><span class="flight-status ${flight.confirmed !== false ? 'confirmed' : ''}">${flight.confirmed !== false ? '机票已订' : '待订'}</span><button class="flight-edit-action" type="button" data-edit-flight="${escapeHtml(flight.id)}">编辑航班</button></div>
         <p class="flight-note">${escapeHtml(flight.date)} · ${dateLabel(flight.date, true).split(' ')[1]} · 飞行 ${escapeHtml(flight.duration)}</p>
         <div class="flight-route"><div class="airport"><strong>${escapeHtml(flight.fromTime)}</strong><span>${escapeHtml(flight.fromName)} ${escapeHtml(flight.from)} ${escapeHtml(flight.fromTerminal)}</span><small>${escapeHtml(flight.date)} · ${zone(flight.from, flight.fromUtcOffset)}</small></div><div class="route-arrow" aria-hidden="true">→</div><div class="airport"><strong>${escapeHtml(flight.toTime)}</strong><span>${escapeHtml(flight.toName)} ${escapeHtml(flight.to)} ${escapeHtml(flight.toTerminal)}</span><small>${escapeHtml(flight.endDate || flight.date)} · ${zone(flight.to, flight.toUtcOffset)}</small></div></div>
         <h3 class="flight-detail-heading">机场接驳导航</h3>
@@ -52,7 +52,7 @@
           <div class="flight-boarding-fields">${boardingFields().map(({ key, label, max }) =>
             `<label class="field"><span>${label}</span><input name="${key}" maxlength="${max}" value="${escapeHtml(saved[key] ?? flight[key] ?? '')}"></label>`).join('')}</div>
           <label class="field"><span>航班备注（可选）</span><textarea name="personalNote" rows="2" maxlength="500" placeholder="如行李额度">${escapeHtml(personalNote)}</textarea></label>
-          <div class="flight-memo-footer"><span class="nav-note" id="flightNoteStatus" role="status"></span><button class="button secondary" type="submit">保存信息</button></div>
+          <div class="flight-memo-footer"><span class="nav-note" id="flightNoteStatus" role="status"></span><button class="button secondary" type="button" data-cancel-note>取消</button><button class="button primary" type="submit">保存</button></div>
         </form>
         ${lookup ? `<details class="flight-lookup"><summary>备用 · 航班动态查询</summary><p class="nav-note">在官网选择出行日期并搜索 ${escapeHtml(flight.code)}。时间与航站楼以实际出行信息为准。</p>${lookup}</details>` : ''}`;
     }
@@ -98,6 +98,7 @@
           input.name === 'toUtcOffset' ? flight.toUtcOffset || knownAirport(flight.to)?.offset : flight[input.name] : defaults[input.name];
         input.value = value ?? '';
       }
+      for (const prefix of ['from', 'to']) updateZone(form, prefix);
       form.elements.date.min = trip.startDate; form.elements.date.max = trip.endDate;
       document.getElementById('flightEditorTitle').textContent = flight ? '编辑航班' : '添加航班';
       document.getElementById('deleteFlightBtn').hidden = !flight;
@@ -123,16 +124,33 @@
       document.getElementById('flightEditorForm').reset();
     });
     document.getElementById('flightDetailContent').addEventListener('click', event => {
+      if (event.target.closest('[data-cancel-note]')) document.getElementById('flightDialog').close();
       const edit = event.target.closest('[data-edit-flight]');
       if (edit) openFlightEditor(edit.dataset.editFlight);
     });
+    function updateZone(form, prefix, editing = false) {
+      const input = form.elements[prefix + 'UtcOffset'];
+      const summary = document.getElementById(prefix + 'ZoneBtn');
+      const known = knownAirport(form.elements[prefix].value)?.offset;
+      if (known && !input.value) input.value = known;
+      summary.hidden = editing || !known;
+      summary.textContent = `UTC${input.value} · 修改`;
+      const field = input.closest?.('label');
+      if (field) field.hidden = !summary.hidden;
+      document.getElementById('flightTimezoneHint').hidden = ['from', 'to'].every(key => !document.getElementById(key + 'ZoneBtn').hidden);
+      if (editing) input.focus();
+    }
+    for (const prefix of ['from', 'to']) {
+      document.getElementById(prefix + 'ZoneBtn').addEventListener('click', () => updateZone(document.getElementById('flightEditorForm'), prefix, true));
+    }
     for (const prefix of ['from', 'to']) document.getElementById('flightEditorForm').elements[prefix].addEventListener('input', event => {
       const code = event.target.value.trim().toUpperCase(), form = document.getElementById('flightEditorForm');
       event.target.value = code;
       const airport = knownAirport(code);
+      if (airport?.offset) form.elements[prefix + 'UtcOffset'].value = airport.offset;
+      updateZone(form, prefix);
       if (!airport) return;
       if (!form.elements[prefix + 'Name'].value.trim()) form.elements[prefix + 'Name'].value = airport.name;
-      form.elements[prefix + 'UtcOffset'].value = airport.offset;
     });
     document.getElementById('flightEditorForm').addEventListener('submit', event => {
       event.preventDefault();

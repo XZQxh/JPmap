@@ -1,12 +1,12 @@
 (function (root) {
   'use strict';
   function create(options) {
-    const { input, button, status, list, mapHost, mapMessage, onSelect, onInvalidate, getBias, getCoords, pinButton, client } = options;
+    const { input, button, status, list, sourceNote, mapHost, mapMessage, onSelect, onInvalidate, getBias, getCoords, pinButton, client } = options;
     let job = 0, controller, timer, composing = false, active = false, rows = [], selected = -1;
     let preview = null, manual = null, pins = [], pendingSelection = false, baseCoords = null;
     function clearPins() { manual?.remove(); manual = null; pins.splice(0).forEach(pin => pin.remove()); }
     function cancel() { ++job; clearTimeout(timer); controller?.abort(); controller = null; button.disabled = false; list.setAttribute('aria-busy', 'false'); }
-    function clearResults() { rows = []; selected = -1; list.replaceChildren(); clearPins(); mapHost.hidden = true; mapMessage.hidden = true; }
+    function clearResults() { if (sourceNote) sourceNote.hidden = true; rows = []; selected = -1; list.replaceChildren(); clearPins(); mapHost.hidden = true; mapMessage.hidden = true; }
     function positionPin({ lat, lng }) {
       const point = [lng, lat];
       if (!manual) {
@@ -26,7 +26,7 @@
       baseCoords = { lat, lng };
       markSelection();
       onSelect({ name: input.value.trim(), address: '', lat, lng, manualPin: true, locationAccuracy: 'user-provided' });
-      status.textContent = `已微调位置：${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      status.textContent = '已微调位置';
     }
     function drawMap(center = rows[0], fineTune = false) {
       clearPins();
@@ -98,6 +98,7 @@
         const result = await client.search(query, { signal: controller.signal, bias: getBias?.(), autocomplete });
         if (!active || currentJob !== job) return;
         rows = result;
+        if (sourceNote) sourceNote.hidden = false;
         status.textContent = rows.length ? `找到 ${rows.length} 个地点，请选择${baseCoords ? '；也可保留原位置' : ''}` : `没有找到地点。试试日文名、粘贴经纬度或 Google 地图链接，或点“地图点选 / 微调”。${baseCoords ? '也可保留原位置。' : ''}`;
         rows.forEach((row, index) => {
           const item = document.createElement('button');

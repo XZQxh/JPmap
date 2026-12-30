@@ -17,7 +17,9 @@ test('lunch and dinner cards have dining icons and platform buttons; ordinary pl
   const c = helpers();
   for (const [meal, label] of [['lunch', '午餐'], ['dinner', '晚餐']]) {
     const card = c.placeRow({ ...restaurant, meal }, 0, 1);
-    assert.match(card, new RegExp('餐饮 · ' + label));
+    assert.match(card, /aria-label="餐饮" title="餐饮"/);
+    assert.match(card, new RegExp(`<span>${label}</span>`));
+    assert.doesNotMatch(card, /餐饮 · /);
     assert.match(card, /assets\/dining.svg/);
     assert.match(card, /assets\/tabelog.ico/);
     assert.match(card, /data-app-link="Tabelog"/);

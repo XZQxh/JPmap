@@ -30,6 +30,9 @@
       const d = new Date(iso + 'T12:00:00');
       return `${d.getMonth() + 1}/${d.getDate()}${weekday ? ' 周' + '日一二三四五六'[d.getDay()] : ''}`;
     }
+    function itineraryDate(day = selectedDay) {
+      return day === 'unscheduled' ? '未排期' : dateLabel(day, true);
+    }
     function dayNumber(iso) { return String(DAYS.indexOf(iso) + 1).padStart(2, '0'); }
     function isPlaceOnDay(place, day) {
       if (!place.date) return false;

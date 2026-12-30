@@ -28,7 +28,9 @@
       return place.address?.trim() || `${place.lat},${place.lng}`;
     }
     function placeDetailsLink(place, className = 'place-nav') {
-      return `<a class="${className} app-link" data-app-link="google" href="${escapeHtml(googlePlaceUrl(place))}" target="_blank" rel="noopener noreferrer" title="查看地点信息；可在 Google 地图中选择路线">${appIcon('google')}<span>在 Google 地图查看</span></a>`;
+      const compact = className === 'place-map';
+      const label = compact ? `aria-label="在 Google 地图查看${escapeHtml(place.name)}"` : '';
+      return `<a class="${className} app-link" data-app-link="google" ${label} href="${escapeHtml(googlePlaceUrl(place))}" target="_blank" rel="noopener noreferrer" title="查看地点信息；可在 Google 地图中选择路线">${appIcon('google')}${compact ? '' : '<span>在 Google 地图查看</span>'}</a>`;
     }
     function safeBookingUrl(value) {
       try { const url = new URL(value); return ['https:', 'http:'].includes(url.protocol) ? url.href : ''; }
