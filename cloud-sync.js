@@ -448,6 +448,119 @@
       try { restoreLocal(JSON.parse(localStorage.getItem(document.getElementById('cloudBackupSelect').value))); }
       catch (error) { message.textContent = `恢复失败：${error.message}`; }
     });
+    // --- MCP token management (per-user hashed tokens for ChatGPT / AI assistants) ---
+    const mcpGroup = document.getElementById('cloudMcpGroup');
+    const mcpLabelInput = document.getElementById('cloudMcpLabel');
+    const mcpCreateBtn = document.getElementById('cloudMcpCreateBtn');
+    const mcpCreatedBox = document.getElementById('cloudMcpCreated');
+    const mcpUrlEl = document.getElementById('cloudMcpUrl');
+    const mcpCopyBtn = document.getElementById('cloudMcpCopyBtn');
+    const mcpStatus = document.getElementById('cloudMcpStatus');
+    const mcpList = document.getElementById('cloudMcpList');
+    function setMcpStatus(text) {
+      if (!mcpStatus) return;
+      mcpStatus.hidden = !text;
+      mcpStatus.textContent = text || '';
+    }
+    async function generateMcpToken() {
+      const bytes = new Uint8Array(24);
+      crypto.getRandomValues(bytes);
+      const raw = 'jpm_' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+      const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+      return { raw, hash };
+    }
+    async function rpcRaw(name, args) {
+      const session = await auth.getSession();
+      if (session.error) throw session.error;
+      if (!session.data?.session) throw new Error('请先登录');
+      const result = await db.rpc(name, args);
+      if (result.error) throw new Error(result.error.message || '操作失败');
+      return result.data;
+    }
+    async function refreshMcpTokens() {
+      if (!mcpList || !controller.state().signedIn) return;
+      setMcpStatus('正在读取已生成的 MCP 链接…');
+      try {
+        const rows = await rpcRaw('jpmap_list_mcp_tokens', {});
+        const items = Array.isArray(rows) ? rows : [];
+        mcpList.replaceChildren();
+        setMcpStatus(items.length ? '' : '还没有生成 MCP 链接。');
+        for (const item of items) {
+          const row = document.createElement('div');
+          row.className = 'cloud-mcp-item';
+          const info = document.createElement('div');
+          const title = document.createElement('strong');
+          title.textContent = item.label || 'AI 助理';
+          const created = Date.parse(item.created_at);
+          const used = Date.parse(item.last_used_at);
+          const metaText = document.createElement('small');
+          metaText.textContent = `创建于 ${Number.isFinite(created) ? new Date(created).toLocaleString('zh-CN') : '未知'}` +
+            (Number.isFinite(used) ? ` · 最近使用 ${new Date(used).toLocaleString('zh-CN')}` : ' · 尚未使用');
+          info.append(title, metaText);
+          const revokeBtn = document.createElement('button');
+          revokeBtn.type = 'button';
+          revokeBtn.className = 'button secondary';
+          revokeBtn.textContent = '吊销';
+          revokeBtn.addEventListener('click', () => {
+            if (!confirm(`吊销「${item.label || 'AI 助理'}」的 MCP 链接？吊销后该 AI 将无法再访问你的行程。`)) return;
+            revokeBtn.disabled = true;
+            action(async () => {
+              await rpcRaw('jpmap_revoke_mcp_token', { p_id: item.id });
+              await refreshMcpTokens();
+            }).finally(() => { revokeBtn.disabled = false; });
+          });
+          row.append(info, revokeBtn);
+          mcpList.append(row);
+        }
+      } catch (error) {
+        mcpList.replaceChildren();
+        const hint = /jpmap_list_mcp_tokens|Could not find the function/i.test(error.message)
+          ? '后端尚未启用 MCP：请先在 Supabase SQL Editor 运行 supabase/mcp-setup.sql 并部署 jpmap-mcp 函数。'
+          : `读取 MCP 链接失败：${error.message}`;
+        setMcpStatus(hint);
+      }
+    }
+    if (mcpGroup) {
+      mcpGroup.addEventListener('toggle', () => {
+        if (mcpGroup.open) action(() => refreshMcpTokens());
+      });
+    }
+    if (mcpCreateBtn) {
+      mcpCreateBtn.addEventListener('click', () => {
+        mcpCreateBtn.disabled = true;
+        setMcpStatus('正在生成专属 MCP 链接…');
+        action(async () => {
+          try {
+            const label = (mcpLabelInput?.value || '').trim() || 'ChatGPT / vector';
+            const { raw, hash } = await generateMcpToken();
+            await rpcRaw('jpmap_create_mcp_token', { p_label: label, p_token_hash: hash });
+            const base = config.url.replace(/\/+$/, '');
+            if (mcpUrlEl) mcpUrlEl.textContent = `${base}/functions/v1/jpmap-mcp/${raw}`;
+            if (mcpCreatedBox) mcpCreatedBox.hidden = false;
+            await refreshMcpTokens();
+          } catch (error) {
+            const hint = /jpmap_create_mcp_token|Could not find the function/i.test(error.message)
+              ? '后端尚未启用 MCP：请先在 Supabase SQL Editor 运行 supabase/mcp-setup.sql。'
+              : `生成失败：${error.message}`;
+            setMcpStatus(hint);
+          }
+        }).finally(() => { mcpCreateBtn.disabled = false; });
+      });
+    }
+    if (mcpCopyBtn && mcpUrlEl) {
+      mcpCopyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(mcpUrlEl.textContent || '');
+          mcpCopyBtn.textContent = '已复制';
+          setTimeout(() => { mcpCopyBtn.textContent = '复制链接'; }, 1800);
+        } catch (_) { setMcpStatus('浏览器未允许自动复制，请长按上方链接手动复制。'); }
+      });
+    }
+    dialog.addEventListener('close', () => {
+      if (mcpCreatedBox) mcpCreatedBox.hidden = true;
+      if (mcpUrlEl) mcpUrlEl.textContent = '';
+    });
     window.addEventListener('online', () => { if (controller?.state().signedIn) controller.sync(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && controller?.state().signedIn) controller.sync(); });
     // Restore a previous SDK session on page load; no anonymous sign-in or upload fallback.

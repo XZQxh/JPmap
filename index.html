@@ -280,7 +280,23 @@
       <div class="cloud-actions"><button class="button primary" type="submit" id="cloudAuthSubmit">登录</button></div>
       <p id="cloudAuthHint" hidden></p>
     </form>
-    <div id="cloudSignedIn" hidden><div class="cloud-actions"><button type="button" class="button" id="cloudRefreshBtn" data-cloud-action>立即同步</button><button type="button" class="button secondary" id="cloudLogoutBtn" data-cloud-action>退出登录</button></div></div>
+    <div id="cloudSignedIn" hidden>
+      <div class="cloud-actions"><button type="button" class="button" id="cloudRefreshBtn" data-cloud-action>立即同步</button><button type="button" class="button secondary" id="cloudLogoutBtn" data-cloud-action>退出登录</button></div>
+      <details id="cloudMcpGroup"><summary>AI 助理接入（MCP）</summary>
+        <p class="cloud-mcp-hint">生成专属链接，添加到 ChatGPT 插件（身份验证选「无身份验证」），即可让 <code>vector</code> / 助理往地图写入未排期地点或航班。AI 只能修改或删除自己添加的内容。</p>
+        <div class="cloud-mcp-create">
+          <input id="cloudMcpLabel" type="text" maxlength="60" value="ChatGPT / vector" placeholder="备注名称，如 ChatGPT / vector" aria-label="MCP 链接名称">
+          <button type="button" class="button secondary" id="cloudMcpCreateBtn" data-cloud-action>生成 MCP 链接</button>
+        </div>
+        <div id="cloudMcpCreated" class="cloud-mcp-created" hidden>
+          <p class="cloud-mcp-once">此链接仅显示一次，请立即复制并妥善保管，勿截图分享给他人：</p>
+          <code id="cloudMcpUrl" class="cloud-mcp-url"></code>
+          <div class="cloud-actions"><button type="button" class="button secondary" id="cloudMcpCopyBtn">复制链接</button></div>
+        </div>
+        <p id="cloudMcpStatus" class="cloud-status" role="status" hidden></p>
+        <div id="cloudMcpList" class="cloud-mcp-list"></div>
+      </details>
+    </div>
     <div id="cloudChoices" hidden><p>请选择要保留的行程。替换前会在当前浏览器自动保存备份。</p><div class="cloud-diff" id="cloudDiff" hidden></div><div class="cloud-actions"><button type="button" class="button" id="cloudUseRemoteBtn" data-cloud-action>使用云端行程</button><button type="button" class="button secondary" id="cloudUseLocalBtn" data-cloud-action>上传本机行程</button></div></div>
     <details id="cloudBackupGroup"><summary>备份与恢复</summary>
       <div class="cloud-actions"><button type="button" class="button secondary" id="cloudExportBtn">导出本机备份</button><button type="button" class="button secondary" id="cloudImportBtn">导入备份</button></div>
