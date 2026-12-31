@@ -31,7 +31,10 @@
       bar.innerHTML = DAYS.map((day, index) => {
         const [month, number] = dateLabel(day).split('/');
         const heading = !index || number === '1' ? `<span class="month-label">${month}月</span>` : '';
-        return `${heading}<button type="button" class="date-chip ${day === selectedDay ? 'active' : ''} ${getFlight(day) ? 'flight-day' : ''}" data-day="${day}" aria-label="${itineraryDate(day)}" aria-pressed="${day === selectedDay}"><span>${itineraryDate(day).slice(-1)}</span><strong>${number}</strong></button>`;
+        const hasFlight = Boolean(getFlight(day));
+        const date = itineraryDate(day);
+        const plane = hasFlight ? '<svg class="date-flight-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-plane"></use></svg>' : '';
+        return `${heading}<button type="button" class="date-chip ${day === selectedDay ? 'active' : ''} ${hasFlight ? 'flight-day' : ''}" data-day="${day}" aria-label="${date}${hasFlight ? '，含航班' : ''}" aria-pressed="${day === selectedDay}"><span>${date.slice(-1)}${plane}</span><strong>${number}</strong></button>`;
       }).join('') + `<button type="button" class="date-chip unscheduled ${selectedDay === 'unscheduled' ? 'active' : ''}" data-day="unscheduled" aria-pressed="${selectedDay === 'unscheduled'}">未排期</button>
         <button type="button" class="date-chip" id="calendarSettingsBtn" aria-label="设置行程日期" title="设置行程日期">${DAYS.length ? '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-calendar-cog"></use></svg>' : '设置行程日期'}</button>`;
       bar.querySelector('.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -69,11 +72,12 @@
       const details = [mealLabel(place), place.workName, place.category === 'anime' && place.episode && `第 ${place.episode} 集`,
         stay && place.date && place.endDate && place.endDate !== place.date && `${dateLabel(place.date)}–${dateLabel(place.endDate)}`,
         stay && place.address].filter(Boolean).map(escapeHtml).join(' · ');
-      const aiBadge = place.source === 'ai' ? '<em class="ai-badge">AI 推荐</em>' : '';
-      return `<div class="place-row" style="--place-soft:${cat.soft};--place-color:${cat.color}">
+      const isAi = place.source === 'ai';
+      const aiBadge = isAi ? '<em class="ai-badge" aria-label="AI 推荐">AI</em>' : '';
+      return `<div class="place-row${isAi ? ' ai-recommended' : ''}" style="--place-soft:${cat.soft};--place-color:${cat.color}">
         <div class="place-icon" role="img" aria-label="${cat.label}" title="${cat.label}">${cat.icon}</div>
-        <div><button type="button" class="place-open" data-open="${escapeHtml(place.id)}"><span class="place-main"><strong>${escapeHtml(place.name)}${aiBadge}</strong>${details ? `<span>${details}</span>` : ''}</span>${placePilgrimThumb(place)}</button>${bookingLink(place)}</div>
-        <div class="place-actions">${placeDetailsLink(place, 'place-map')}<button class="sort-handle" type="button" data-sort-handle="${escapeHtml(place.id)}" aria-label="调整${escapeHtml(place.name)}的顺序" aria-describedby="sortInstructions" title="长按拖动调整顺序；键盘上下方向键移动" ${total < 2 ? 'disabled' : ''}><svg viewBox="0 0 18 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="6" r="1.5"/><circle cx="12" cy="6" r="1.5"/><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="6" cy="18" r="1.5"/><circle cx="12" cy="18" r="1.5"/></svg></button></div>
+        <div><button type="button" class="place-open" data-open="${escapeHtml(place.id)}"><span class="place-main"><strong>${escapeHtml(place.name)}</strong>${details ? `<span>${details}</span>` : ''}</span>${placePilgrimThumb(place)}</button>${bookingLink(place)}</div>
+        <div class="place-actions">${placeDetailsLink(place, 'place-map')}<button class="sort-handle" type="button" data-sort-handle="${escapeHtml(place.id)}" aria-label="调整${escapeHtml(place.name)}的顺序" aria-describedby="sortInstructions" title="长按拖动调整顺序；键盘上下方向键移动" ${total < 2 ? 'disabled' : ''}><svg viewBox="0 0 18 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="6" r="1.5"/><circle cx="12" cy="6" r="1.5"/><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="6" cy="18" r="1.5"/><circle cx="12" cy="18" r="1.5"/></svg></button></div>${aiBadge}
       </div>`;
     }
     function placePilgrimThumb(place) {

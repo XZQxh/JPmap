@@ -4,6 +4,50 @@
   const BACKUP_LIMIT = 10;
   const clone = value => JSON.parse(JSON.stringify(value));
   const tripData = root.JP_TRIP_DATA || (typeof require === 'function' ? require('./trip-data.js') : null);
+  const MCP_PROVIDERS = {
+    ChatGPT: { label: 'ChatGPT', color: '#111827', soft: '#f2f3f5', src: 'assets/ai-chatgpt.svg' },
+    Claude: { label: 'Claude', color: '#d97757', soft: '#fbefe9', src: 'assets/ai-claude.svg' },
+    Gemini: { label: 'Gemini', color: '#3186ff', soft: '#ebf2fe', src: 'assets/ai-gemini.svg' },
+    DeepSeek: { label: 'DeepSeek', color: '#4d6bfe', soft: '#edf0ff', src: 'assets/ai-deepseek.svg' },
+    other: {
+      label: '其他', color: 'var(--green)', soft: 'var(--green-soft)',
+      icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>'
+    }
+  };
+
+  function detectMcpProvider(label) {
+    if (/chatgpt|openai|\bgpt\b/i.test(label)) return 'ChatGPT';
+    if (/claude|anthropic/i.test(label)) return 'Claude';
+    if (/gemini|google/i.test(label)) return 'Gemini';
+    if (/deepseek|\bdsh\b/i.test(label)) return 'DeepSeek';
+    return 'other';
+  }
+
+  function formatMcpLabel(provider, note) {
+    const cleanNote = String(note || '').trim();
+    if (provider === 'other' || !Object.hasOwn(MCP_PROVIDERS, provider)) {
+      return (cleanNote || '其他 AI 助理').slice(0, 60);
+    }
+    return (cleanNote ? `${provider} / ${cleanNote}` : provider).slice(0, 60);
+  }
+
+  function renderProviderIcon(el, providerKey) {
+    if (!el) return;
+    const meta = Object.hasOwn(MCP_PROVIDERS, providerKey) ? MCP_PROVIDERS[providerKey] : MCP_PROVIDERS.other;
+    if (meta.src) {
+      const img = el.ownerDocument.createElement('img');
+      img.className = 'mcp-provider-img';
+      img.src = meta.src;
+      img.alt = '';
+      img.setAttribute('aria-hidden', 'true');
+      el.replaceChildren(img);
+    } else {
+      el.innerHTML = meta.icon;
+    }
+    el.style.setProperty('--provider-color', meta.color);
+    el.style.setProperty('--provider-soft', meta.soft);
+  }
+
   function validate(payload) {
     if (!payload || !Array.isArray(payload.places) || !Array.isArray(payload.flights) || !Array.isArray(payload.works)) throw new Error('行程数据不完整，请保留备份后重试');
     for (const p of payload.places) {
@@ -319,6 +363,8 @@
       const synced = state.text === '已同步';
       const label = failed ? '同步失败' : !state.signedIn ? '登录' : synced ? '已同步' : '未同步';
       document.getElementById('cloudLabel').textContent = label;
+      const icon = { '已同步': '#icon-cloud-check', '未同步': '#icon-cloud-upload', '同步失败': '#icon-cloud-alert' };
+      button.querySelector('use')?.setAttribute('href', icon[label] || '#icon-cloud');
       button.setAttribute('data-status', label);
       button.setAttribute('aria-label', state.text);
       button.title = state.text;
@@ -450,6 +496,8 @@
     });
     // --- MCP token management (per-user hashed tokens for ChatGPT / AI assistants) ---
     const mcpGroup = document.getElementById('cloudMcpGroup');
+    const mcpProviderSelect = document.getElementById('cloudMcpProvider');
+    const mcpProviderIcon = document.getElementById('cloudMcpProviderIcon');
     const mcpLabelInput = document.getElementById('cloudMcpLabel');
     const mcpCreateBtn = document.getElementById('cloudMcpCreateBtn');
     const mcpCreatedBox = document.getElementById('cloudMcpCreated');
@@ -457,6 +505,17 @@
     const mcpCopyBtn = document.getElementById('cloudMcpCopyBtn');
     const mcpStatus = document.getElementById('cloudMcpStatus');
     const mcpList = document.getElementById('cloudMcpList');
+    function updateMcpProvider() {
+      const provider = mcpProviderSelect?.value || 'ChatGPT';
+      renderProviderIcon(mcpProviderIcon, provider);
+      if (mcpLabelInput) {
+        mcpLabelInput.placeholder = provider === 'other'
+          ? '填写 AI 名称或备注，如 Cursor / 自用'
+          : '备注（可选），如 主力号 / 个人号';
+      }
+    }
+    updateMcpProvider();
+    mcpProviderSelect?.addEventListener('change', updateMcpProvider);
     function setMcpStatus(text) {
       if (!mcpStatus) return;
       mcpStatus.hidden = !text;
@@ -489,6 +548,12 @@
         for (const item of items) {
           const row = document.createElement('div');
           row.className = 'cloud-mcp-item';
+          const main = document.createElement('div');
+          main.className = 'cloud-mcp-item-main';
+          const icon = document.createElement('span');
+          icon.className = 'mcp-provider-icon';
+          icon.setAttribute('aria-hidden', 'true');
+          renderProviderIcon(icon, detectMcpProvider(item.label));
           const info = document.createElement('div');
           const title = document.createElement('strong');
           title.textContent = item.label || 'AI 助理';
@@ -510,7 +575,8 @@
               await refreshMcpTokens();
             }).finally(() => { revokeBtn.disabled = false; });
           });
-          row.append(info, revokeBtn);
+          main.append(icon, info);
+          row.append(main, revokeBtn);
           mcpList.append(row);
         }
       } catch (error) {
@@ -532,9 +598,10 @@
         setMcpStatus('正在生成专属 MCP 链接…');
         action(async () => {
           try {
-            const label = (mcpLabelInput?.value || '').trim() || 'ChatGPT / vector';
+            const label = formatMcpLabel(mcpProviderSelect?.value || 'ChatGPT', mcpLabelInput?.value || '');
             const { raw, hash } = await generateMcpToken();
             await rpcRaw('jpmap_create_mcp_token', { p_label: label, p_token_hash: hash });
+            if (mcpLabelInput) mcpLabelInput.value = '';
             const base = config.url.replace(/\/+$/, '');
             if (mcpUrlEl) mcpUrlEl.textContent = `${base}/functions/v1/jpmap-mcp/${raw}`;
             if (mcpCreatedBox) mcpCreatedBox.hidden = false;
@@ -567,7 +634,7 @@
     if (config?.publishableKey) action(() => {});
     return { initialize };
   }
-  const api = { createController, summarizePayload, validate, mount };
+  const api = { createController, summarizePayload, validate, detectMcpProvider, formatMcpLabel, mount };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.JP_CLOUD_SYNC = api;
 })(typeof window === 'undefined' ? globalThis : window);

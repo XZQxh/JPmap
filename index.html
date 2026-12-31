@@ -39,6 +39,9 @@
       <symbol id="icon-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></symbol>
       <symbol id="icon-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
       <symbol id="icon-cloud" viewBox="0 0 24 24"><path d="M18 19H8a7 7 0 1 1 6.7-9H18a4.5 4.5 0 1 1 0 9Z"/></symbol>
+      <symbol id="icon-cloud-check" viewBox="0 0 24 24"><path d="M6 18a5 5 0 0 1-.8-9.94A7 7 0 0 1 18.7 9 4.5 4.5 0 0 1 18 18"/><path d="m8 16 3 3 5-6"/></symbol>
+      <symbol id="icon-cloud-upload" viewBox="0 0 24 24"><path d="M6 18a5 5 0 0 1-.8-9.94A7 7 0 0 1 18.7 9 4.5 4.5 0 0 1 18 18"/><path d="M12 21V12m-4 4 4-4 4 4"/></symbol>
+      <symbol id="icon-cloud-alert" viewBox="0 0 24 24"><path d="M6 18a5 5 0 0 1-.8-9.94A7 7 0 0 1 18.7 9 4.5 4.5 0 0 1 18 18"/><path d="M12 12v4m0 4h.01"/></symbol>
       <symbol id="icon-calendar-cog" viewBox="0 0 24 24"><path d="M8 2v4m8-4v4M3 10h18m-11 11H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><circle cx="18" cy="18" r="3"/><path d="M18 13v2m0 6v2m-5-5h2m6 0h2m-8.5-3.5 1.4 1.4m4.2 4.2 1.4 1.4m0-7-1.4 1.4m-4.2 4.2-1.4 1.4"/></symbol>
   </defs></svg>
   <p id="workspaceWarning" role="alert" hidden></p>
@@ -50,7 +53,7 @@
       </div>
       <nav class="datebar" id="datebar" aria-label="选择行程日期"></nav>
       <div class="trip-meta">
-        <button class="tool-button cloud-button" id="cloudBtn" type="button" aria-haspopup="dialog" aria-controls="cloudDialog" aria-label="未登录 · 仅保存在本机" title="未登录 · 仅保存在本机"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-cloud"></use></svg><i aria-hidden="true"></i><span id="cloudLabel">登录</span></button>
+        <button class="tool-button cloud-button" id="cloudBtn" type="button" aria-haspopup="dialog" aria-controls="cloudDialog" aria-label="未登录 · 仅保存在本机" title="未登录 · 仅保存在本机"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-cloud"></use></svg><span id="cloudLabel">登录</span></button>
         <button type="button" class="theme-button" id="themeBtn" aria-haspopup="dialog" aria-controls="themeDialog" aria-label="主题切换"><span class="theme-dot" aria-hidden="true"></span></button>
       </div>
     </header>
@@ -283,9 +286,19 @@
     <div id="cloudSignedIn" hidden>
       <div class="cloud-actions"><button type="button" class="button" id="cloudRefreshBtn" data-cloud-action>立即同步</button><button type="button" class="button secondary" id="cloudLogoutBtn" data-cloud-action>退出登录</button></div>
       <details id="cloudMcpGroup"><summary>AI 助理接入（MCP）</summary>
-        <p class="cloud-mcp-hint">生成专属链接，添加到 ChatGPT 插件（身份验证选「无身份验证」），即可让 <code>vector</code> / 助理往地图写入未排期地点或航班。AI 只能修改或删除自己添加的内容。</p>
+        <p class="cloud-mcp-hint">生成专属 MCP 链接，添加到支持远程 MCP 的 AI 助理（如 ChatGPT、Claude、Gemini、DeepSeek 等，若需选择认证方式请选「无身份验证」），即可让 AI 读取行程并写入地点或航班。AI 只能修改或删除自己添加的内容。</p>
         <div class="cloud-mcp-create">
-          <input id="cloudMcpLabel" type="text" maxlength="60" value="ChatGPT / vector" placeholder="备注名称，如 ChatGPT / vector" aria-label="MCP 链接名称">
+          <div class="cloud-mcp-provider-wrap">
+            <span class="mcp-provider-icon" id="cloudMcpProviderIcon" aria-hidden="true"></span>
+            <select id="cloudMcpProvider" aria-label="选择 AI 平台">
+              <option value="ChatGPT">ChatGPT</option>
+              <option value="Claude">Claude</option>
+              <option value="Gemini">Gemini</option>
+              <option value="DeepSeek">DeepSeek</option>
+              <option value="other">其他</option>
+            </select>
+          </div>
+          <input id="cloudMcpLabel" type="text" maxlength="40" placeholder="备注（可选），如 主力号 / 个人号" aria-label="MCP 链接备注">
           <button type="button" class="button secondary" id="cloudMcpCreateBtn" data-cloud-action>生成 MCP 链接</button>
         </div>
         <div id="cloudMcpCreated" class="cloud-mcp-created" hidden>

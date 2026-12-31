@@ -1,6 +1,7 @@
 # 地图来源
 
-界面线性图标选自 [Lucide](https://lucide.dev/)，固定使用 `lucide-static@1.84.0` 的 12 个 SVG，按需内嵌于 `index.html`，不加载整个图标库。图标遵循其 ISC 及所附许可，完整原文保存在 `assets/vendor/lucide-LICENSE`。现有 maimai、餐饮、应用平台图标保留。
+- 界面线性图标选自 [Lucide](https://lucide.dev/)，固定使用 `lucide-static@1.84.0` 的 12 个 SVG，按需内嵌于 `index.html`，不加载整个图标库。图标遵循其 ISC 及所附许可，完整原文保存在 `assets/vendor/lucide-LICENSE`。现有 maimai、餐饮、应用平台图标保留。
+- MCP 平台标识图标（`assets/ai-chatgpt.svg`、`assets/ai-claude.svg`、`assets/ai-gemini.svg`、`assets/ai-deepseek.svg`）取自 [`@lobehub/icons-static-svg`](https://github.com/lobehub/lobe-icons)（MIT），分别对应 `openai.svg`、`claude-color.svg`、`gemini-color.svg`、`deepseek-color.svg`，按本地静态资源保存，仅用于标识用户生成的 MCP 链接；各品牌商标归原权利人所有。
 
 - 富士見予報外站入口指向 https://www.fuji-san.info/ja/index.html ，图标为该站公开声明的 https://www.fuji-san.info/src_img/favicon.ico ，保存在 `assets/fuji-san.ico`。图标及网站标识归原权利人所有，仅用于标识外部链接；不代表本项目的天气估算来自该站。
 

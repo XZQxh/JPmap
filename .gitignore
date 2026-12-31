@@ -10,4 +10,5 @@ Thumbs.db
 .codex/
 .agents/
 .aws/
+supabase/.temp/
 

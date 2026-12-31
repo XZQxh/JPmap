@@ -10,6 +10,7 @@ module.exports = [
   'assets/japan-map.svg', 'assets/favicon.ico', 'assets/apple-touch-icon.png', 'assets/japan-map-512.png',
   'assets/agoda.png', 'assets/klook.png', 'assets/hopegoo.jpg', 'assets/tabelog.ico', 'assets/dining.svg',
   'assets/maimai.ico', 'assets/japan-atmosphere.webp', 'assets/pilgrimage-characters.webp',
+  'assets/ai-chatgpt.svg', 'assets/ai-claude.svg', 'assets/ai-gemini.svg', 'assets/ai-deepseek.svg',
   'assets/vendor/supabase.js', 'assets/vendor/supabase-version.json',
   'assets/vendor/supabase-LICENSE', 'assets/vendor/lucide-LICENSE',
   'assets/vendor/maplibre-gl.js', 'assets/vendor/maplibre-gl.css',

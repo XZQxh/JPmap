@@ -45,11 +45,11 @@ button, a { color: var(--green); }
 .datebar::-webkit-scrollbar { display: none; }
 .month-label { flex: none; color: var(--muted); font-size: 12px; margin-inline: 4px; }
 .date-chip { position: relative; flex: none; height: 44px; padding: 0 8px; border-radius: 8px; border: 0; background: transparent; color: var(--muted); font-variant-numeric: tabular-nums; }
-.date-chip span { display: block; font-size: 12px; }
-.date-chip strong { font-size: 14px; }
+.date-chip span { display: inline-flex; align-items: center; justify-content: center; gap: 2px; font-size: 12px; }
+.date-chip strong { display: block; font-size: 14px; }
 .date-chip.active { background: var(--green); color: var(--surface); }
-.date-chip.flight-day::after { content: ''; position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; background: var(--green); border-radius: 50%; }
-.date-chip.active.flight-day::after { background: var(--green-soft); }
+.date-flight-icon { width: 11px; height: 11px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--green); }
+.date-chip.active .date-flight-icon { color: currentColor; }
 #calendarSettingsBtn { color: var(--green); }
 .layout { display: grid; flex: 1; min-height: 0; grid-template-columns: minmax(0, 1.55fr) minmax(380px, 1fr); grid-template-rows: minmax(0, 1fr); gap: 16px; }
 .map-card, .side-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; min-height: 0; }
@@ -237,7 +237,27 @@ button, a { color: var(--green); }
 .place-main { min-width: 0; }
 .place-main strong { display: block; overflow-wrap: anywhere; font-size: 16px; line-height: 1.5; font-weight: 650; }
 .place-main span { display: block; color: var(--muted); font-size: 12px; line-height: 1.5; margin-top: 4px; }
-.ai-badge { display: inline-block; vertical-align: middle; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-style: normal; font-size: 11px; font-weight: 600; line-height: 1.45; background: var(--green-soft); color: var(--green); }
+.place-row.ai-recommended, .flight-card.ai-recommended {
+  position: relative;
+  border-color: #7c5ce6;
+}
+.flight-card.ai-recommended .flight-top { padding-right: 32px; }
+.ai-badge {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  z-index: 1;
+  padding: 1px 8px;
+  border-radius: 0 8px 0 8px;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: .04em;
+  color: #ffffff;
+  background: linear-gradient(135deg, #c93a5c, #8a44d6 55%, #2e72d2);
+  pointer-events: none;
+}
 .stay-details { font-size: 14px; color: var(--muted); line-height: 1.7; margin: 12px 0; overflow-wrap: anywhere; }
 .stay-details p { margin: 4px 0; }
 .booking-tag { display: inline-block; color: var(--muted); font-size: 12px; }
@@ -252,6 +272,28 @@ button, a { color: var(--green); }
 .route-between a { gap: 8px; color: var(--green); font-size: 14px; text-decoration: none; border-radius: 8px; padding: 0 4px; min-height: 40px; }
 .route-direction { flex: none; width: 14px; height: 14px; background: currentColor; clip-path: polygon(44% 0,56% 0,56% 76%,85% 47%,94% 56%,50% 100%,6% 56%,15% 47%,44% 76%); }
 .place-row:hover { border-color: var(--green); }
+.place-row.ai-recommended:hover, .flight-card.ai-recommended:hover { border-color: #6f4ee0; }
+@supports (mask-composite: exclude) or (-webkit-mask-composite: xor) {
+  .place-row.ai-recommended, .flight-card.ai-recommended,
+  .place-row.ai-recommended:hover, .flight-card.ai-recommended:hover { border-color: transparent; }
+  .place-row.ai-recommended::before, .flight-card.ai-recommended::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: 8px;
+    padding: 1.5px;
+    background: linear-gradient(95deg, #ef6c57, #f59e0b 25%, #10b981 50%, #3b82f6 75%, #c048c8);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+  .place-row.ai-recommended:hover::before, .flight-card.ai-recommended:hover::before {
+    padding: 2px;
+    filter: saturate(1.15);
+  }
+}
 .place-main { color: var(--ink); overflow-wrap: anywhere; }
 .place-map { justify-content: center; border-radius: 8px; }
 .place-map:hover { background: var(--green-soft); }

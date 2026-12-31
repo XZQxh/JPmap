@@ -5,7 +5,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const coreUrl = pathToFileURL(path.join(__dirname, '../supabase/functions/jpmap-mcp/mcp-core.mjs')).href;
-const { validate } = require('../cloud-sync.js');
+const { validate, detectMcpProvider, formatMcpLabel } = require('../cloud-sync.js');
 
 function createMemoryStore(initial = null) {
   const rows = new Map();
@@ -260,4 +260,130 @@ test('SQL migration and frontend hooks are present and consistent', () => {
   const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
   assert.match(html, /id="cloudMcpGroup"/);
   assert.match(html, /id="cloudMcpCreateBtn"/);
+});
+
+test('MCP provider detection recognizes historical labels and aliases', () => {
+  for (const [label, expected] of [
+    ['ChatGPT / vector', 'ChatGPT'], ['Gemini / agent', 'Gemini'],
+    ['Claude / 工作号', 'Claude'], ['DeepSeek', 'DeepSeek'], ['Cursor / 自用', 'other'],
+    ['OpenAI', 'ChatGPT'], ['gPt', 'ChatGPT'], ['Anthropic', 'Claude'],
+    ['GOOGLE', 'Gemini'], ['dsh / work', 'DeepSeek'], ['mygpt', 'other'], ['dsh2', 'other']
+  ]) assert.equal(detectMcpProvider(label), expected, label);
+});
+
+test('MCP labels trim optional notes, fall back safely and fit 60 characters', () => {
+  assert.equal(formatMcpLabel('Claude', ' 工作号 '), 'Claude / 工作号');
+  assert.equal(formatMcpLabel('ChatGPT', '  '), 'ChatGPT');
+  assert.equal(formatMcpLabel('other', ' Cursor / 自用 '), 'Cursor / 自用');
+  assert.equal(formatMcpLabel('other', ''), '其他 AI 助理');
+  assert.equal(formatMcpLabel('constructor', '自用'), '自用');
+  assert.equal(formatMcpLabel('Gemini', 'x'.repeat(80)), 'Gemini / ' + 'x'.repeat(51));
+  assert.equal(formatMcpLabel('other', 'x'.repeat(80)), 'x'.repeat(60));
+});
+
+test('MCP setup offers five platforms and cloud status uses semantic icons without dots', () => {
+  const source = require('./source.cjs');
+  const html = source('index.html');
+  const select = html.match(/<select id="cloudMcpProvider"[^>]*>([\s\S]*?)<\/select>/)[1];
+  assert.deepEqual([...select.matchAll(/<option value="([^"]+)">/g)].map(m => m[1]),
+    ['ChatGPT', 'Claude', 'Gemini', 'DeepSeek', 'other']);
+  const hint = html.match(/<p class="cloud-mcp-hint">([\s\S]*?)<\/p>/)[1];
+  assert.doesNotMatch(hint, /vector/i);
+  const button = html.match(/<button[^>]*id="cloudBtn"[^>]*>[\s\S]*?<\/button>/)[0];
+  assert.doesNotMatch(button, /<i\b/);
+  assert.match(button, /href="#icon-cloud"/);
+  for (const name of ['cloud-check', 'cloud-upload', 'cloud-alert']) {
+    assert.ok(html.includes('<symbol id="icon-' + name + '"'));
+  }
+  assert.doesNotMatch(source('cloud-sync.css'), /\.cloud-button(?:\[data-status=[^\]]+\])?\s+i\b/);
+  assert.doesNotMatch(source('styles.css'), /\.date-chip(?:\.active)?\.flight-day::after/);
+
+  const publicFiles = require('../scripts/public-files.cjs');
+  const cloudJs = source('cloud-sync.js');
+  for (const asset of ['assets/ai-chatgpt.svg', 'assets/ai-claude.svg', 'assets/ai-gemini.svg', 'assets/ai-deepseek.svg']) {
+    assert.ok(publicFiles.includes(asset), `${asset} must be in scripts/public-files.cjs`);
+    assert.ok(cloudJs.includes(`'${asset}'`), `${asset} must be referenced in cloud-sync.js`);
+    const svg = fs.readFileSync(path.join(__dirname, '..', asset), 'utf8');
+    assert.match(svg, /^<svg\b[^>]*xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+    assert.doesNotMatch(svg, /<script\b/i);
+  }
+});
+
+test('renderDates marks only flight days with an inline plane and accessible label', () => {
+  const vm = require('node:vm');
+  const src = require('./source.cjs')('itinerary-ui.js');
+  const bar = { querySelector: () => null, querySelectorAll: () => [] };
+  const days = ['2027-02-19', '2027-02-20'];
+  const ctx = vm.createContext({
+    DAYS: days, selectedDay: days[0],
+    getFlight: day => day === days[0] ? {} : null,
+    dateLabel: day => '2/' + day.slice(-2),
+    itineraryDate: day => day === days[0] ? '2月19日 周五' : '2月20日 周六',
+    placesForDay: () => [], openTripSettings() {},
+    document: { getElementById: id => id === 'datebar' ? bar : { addEventListener() {} } }
+  });
+  vm.runInContext(src.slice(src.indexOf('function renderDates('), src.indexOf('function renderFilters(')), ctx);
+  ctx.renderDates();
+  const [flight, ordinary] = bar.innerHTML.split('</button>');
+  assert.match(flight, /aria-label="2月19日 周五，含航班"/);
+  assert.match(flight, /<span>五<svg class="date-flight-icon"[^>]*><use href="#icon-plane"><\/use><\/svg><\/span>/);
+  assert.match(ordinary, /aria-label="2月20日 周六"/);
+  assert.doesNotMatch(ordinary, /date-flight-icon|，含航班/);
+});
+
+test('AI recommended cards use fixed top-right badge and CSS follows DESIGN.md typography rules', () => {
+  const vm = require('node:vm');
+  const source = require('./source.cjs');
+  const ctx = vm.createContext({
+    URL,
+    CATS: { sight: { label: '景点', soft: '#eef', color: '#336', icon: '<svg></svg>' } },
+    mealLabel: () => '',
+    dateLabel: d => d,
+    bookingLink: () => '',
+    placePilgrimThumb: () => '',
+    placeDetailsLink: () => '',
+    pilgrimage: undefined
+  });
+  const itinerary = source('app-state.js', 'itinerary-ui.js');
+  vm.runInContext(itinerary.slice(itinerary.indexOf('    function escapeHtml('), itinerary.indexOf('    function dayNumber(')), ctx);
+  vm.runInContext(itinerary.slice(itinerary.indexOf('    function placeRow('), itinerary.indexOf('    function placePilgrimThumb(')), ctx);
+
+  const manualPlace = ctx.placeRow({ id: 'p1', name: '浅草寺', category: 'sight' }, 0, 2);
+  assert.doesNotMatch(manualPlace, /ai-recommended|ai-badge/);
+
+  const aiPlace = ctx.placeRow({ id: 'p2', name: '池袋阳光水族馆', category: 'sight', source: 'ai' }, 1, 2);
+  assert.match(aiPlace, /class="place-row ai-recommended"/);
+  assert.match(aiPlace, /<strong>池袋阳光水族馆<\/strong>/);
+  assert.match(aiPlace, /<div class="place-actions">[\s\S]*?<\/div><em class="ai-badge" aria-label="AI 推荐">AI<\/em>\s*<\/div>$/);
+
+  const flightCtx = vm.createContext({ URL, places: [] });
+  vm.runInContext(source('legacy-flights.js', 'airports.js', 'navigation.js'), flightCtx);
+  const flightSrc = source('app-state.js', 'flight-ui.js');
+  vm.runInContext(flightSrc.slice(flightSrc.indexOf('    function escapeHtml('), flightSrc.indexOf('    function dayNumber(')), flightCtx);
+  vm.runInContext(flightSrc.slice(flightSrc.indexOf('    function flightCard('), flightSrc.indexOf("    document.getElementById('closeFlightBtn')")), flightCtx);
+
+  const baseFlight = { id: 'f1', code: 'NH920', airline: '全日空', date: '2027-02-19', from: 'PVG', fromName: '上海浦东', fromTime: '13:15', fromTerminal: 'T2', to: 'NRT', toName: '东京成田', toTime: '17:10', toTerminal: 'T1', confirmed: false };
+  const manualFlight = flightCtx.flightCard(baseFlight);
+  assert.doesNotMatch(manualFlight, /ai-recommended|ai-badge/);
+
+  const aiFlight = flightCtx.flightCard({ ...baseFlight, source: 'ai' });
+  assert.match(aiFlight, /class="flight-card ai-recommended"/);
+  assert.match(aiFlight, /aria-label="AI 推荐，/);
+  assert.doesNotMatch(aiFlight, /class="flight-label">[\s\S]*?ai-badge[\s\S]*?<span class="flight-status/);
+  assert.match(aiFlight, /<em class="ai-badge" aria-hidden="true">AI<\/em>\s*<\/button>$/);
+  assert.equal(aiFlight.match(/<button\b/g)?.length, 1);
+
+  const styles = fs.readFileSync(path.join(__dirname, '../styles.css'), 'utf8');
+  assert.doesNotMatch(styles, /\.place-row\.ai-recommended(?=\s*[,{])[^{}]*\{[^}]*\bpadding(?:-(?:top|bottom))?\s*:/);
+  assert.doesNotMatch(styles, /\.flight-card\.ai-recommended(?=\s*[,{])[^{}]*\{[^}]*\bpadding(?:-(?:top|bottom))?\s*:/);
+  assert.match(styles, /\.flight-card\.ai-recommended\s+\.flight-top\s*\{[^}]*padding-right:\s*32px;/);
+  assert.match(styles, /\.ai-badge\s*\{[^}]*position:\s*absolute;[^}]*top:\s*-1px;[^}]*right:\s*-1px;[^}]*font-size:\s*12px;/);
+  assert.ok(styles.includes('linear-gradient(95deg, #ef6c57, #f59e0b 25%, #10b981 50%, #3b82f6 75%, #c048c8)'));
+
+  for (const cssFile of ['cloud-sync.css', 'styles.css']) {
+    const css = fs.readFileSync(path.join(__dirname, '..', cssFile), 'utf8');
+    assert.doesNotMatch(css, /font-size:\s*(11|13)px\b/, `${cssFile} must not use 11px or 13px font sizes`);
+  }
+  const cloudCss = fs.readFileSync(path.join(__dirname, '../cloud-sync.css'), 'utf8');
+  assert.doesNotMatch(cloudCss, /\.cloud-mcp-create\s+input\s*\{[^}]*font-size:\s*1[0-5]px/);
 });
