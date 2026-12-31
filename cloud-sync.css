@@ -16,7 +16,18 @@
 .cloud-auth-tabs .button { flex: 1; color: var(--muted); background: transparent; border: 0; }
 .cloud-auth-tabs button[aria-selected="true"] { background: var(--surface); color: var(--green); }
 .cloud-dialog select { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
-#cloudBackupGroup { margin-top: 16px; border-top: 1px solid var(--line); }
+#cloudBackupGroup, #cloudMcpGroup { margin-top: 16px; border-top: 1px solid var(--line); }
+#cloudMcpGroup summary { padding: 12px 0; cursor: pointer; font-weight: 600; font-size: 14px; }
+.cloud-mcp-hint { margin: 4px 0 12px; color: var(--muted); font-size: 13px; }
+.cloud-mcp-create { display: flex; gap: 8px; align-items: center; }
+.cloud-mcp-create input { flex: 1; padding: 10px 12px; font-size: 14px; }
+.cloud-mcp-created { margin-top: 12px; padding: 12px; border: 1px solid var(--card-border); border-radius: 8px; background: var(--card-surface); }
+.cloud-mcp-once { margin: 0 0 8px; font-size: 13px; color: var(--green); font-weight: 600; }
+.cloud-mcp-url { display: block; padding: 8px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); font-size: 12px; word-break: break-all; user-select: all; }
+.cloud-mcp-list { display: grid; gap: 8px; margin-top: 12px; }
+.cloud-mcp-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--card-border); border-radius: 8px; background: var(--card-surface); font-size: 13px; }
+.cloud-mcp-item strong { display: block; font-size: 13px; }
+.cloud-mcp-item small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
 .cloud-diff:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 12px; }
 .cloud-diff section { display: grid; align-content: start; gap: 8px; padding: 12px; border: 1px solid var(--card-border); border-radius: 8px; background: var(--card-surface); font-size: 14px; overflow-wrap: anywhere; }
 .cloud-diff strong { color: var(--green); font-size: 14px; }
@@ -25,4 +36,5 @@
   .cloud-button { padding: 0; border: 0; background: transparent; }
   #cloudLabel { display: none; }
   .theme-button { border: 0; background: transparent; }
+  .cloud-mcp-create { flex-direction: column; align-items: stretch; }
 }

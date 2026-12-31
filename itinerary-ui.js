@@ -69,9 +69,10 @@
       const details = [mealLabel(place), place.workName, place.category === 'anime' && place.episode && `第 ${place.episode} 集`,
         stay && place.date && place.endDate && place.endDate !== place.date && `${dateLabel(place.date)}–${dateLabel(place.endDate)}`,
         stay && place.address].filter(Boolean).map(escapeHtml).join(' · ');
+      const aiBadge = place.source === 'ai' ? '<em class="ai-badge">AI 推荐</em>' : '';
       return `<div class="place-row" style="--place-soft:${cat.soft};--place-color:${cat.color}">
         <div class="place-icon" role="img" aria-label="${cat.label}" title="${cat.label}">${cat.icon}</div>
-        <div><button type="button" class="place-open" data-open="${escapeHtml(place.id)}"><span class="place-main"><strong>${escapeHtml(place.name)}</strong>${details ? `<span>${details}</span>` : ''}</span>${placePilgrimThumb(place)}</button>${bookingLink(place)}</div>
+        <div><button type="button" class="place-open" data-open="${escapeHtml(place.id)}"><span class="place-main"><strong>${escapeHtml(place.name)}${aiBadge}</strong>${details ? `<span>${details}</span>` : ''}</span>${placePilgrimThumb(place)}</button>${bookingLink(place)}</div>
         <div class="place-actions">${placeDetailsLink(place, 'place-map')}<button class="sort-handle" type="button" data-sort-handle="${escapeHtml(place.id)}" aria-label="调整${escapeHtml(place.name)}的顺序" aria-describedby="sortInstructions" title="长按拖动调整顺序；键盘上下方向键移动" ${total < 2 ? 'disabled' : ''}><svg viewBox="0 0 18 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="6" r="1.5"/><circle cx="12" cy="6" r="1.5"/><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="6" cy="18" r="1.5"/><circle cx="12" cy="18" r="1.5"/></svg></button></div>
       </div>`;
     }
@@ -262,6 +263,7 @@
         note: form.elements.note.value.trim(), lat: editorCoords.lat, lng: editorCoords.lng,
         locationAccuracy: editorCoords.locationAccuracy
       };
+      if (data.source === 'ai') delete data.source;
       if (data.endDate && data.date && data.endDate < data.date) { showToast('住宿结束日期不能早于开始日期'); return; }
       if (editingId) places = places.map(p => p.id === editingId ? data : p); else places.push(data);
       selectedDay = data.date || 'unscheduled'; activeFilter = 'all'; saveState(); dialog.close(); renderAll(); showToast(editingId ? '地点已更新' : '地点已添加');

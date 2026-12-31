@@ -1,0 +1,5 @@
+# Supabase Edge Function configuration.
+# jpmap-mcp authenticates callers via its own per-user hashed token in the URL or Bearer header,
+# so Supabase's default JWT gateway check must be disabled for this function.
+[functions.jpmap-mcp]
+verify_jwt = false

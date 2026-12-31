@@ -6,8 +6,9 @@
       const confirmed = flight.confirmed !== false;
       const dayOffset = flight.endDate ? Math.round((Date.parse(flight.endDate) - Date.parse(flight.date)) / 86400000) : 0;
       const arrivalDay = dayOffset ? ` (${dayOffset > 0 ? '+' : ''}${dayOffset}天)` : '';
+      const aiBadge = flight.source === 'ai' ? '<em class="ai-badge">AI 推荐</em>' : '';
       return `<button type="button" class="flight-card" data-flight="${escapeHtml(flight.id)}" aria-haspopup="dialog" aria-controls="flightDialog" aria-label="${escapeHtml(flight.code)} ${escapeHtml(flight.airline)}，${escapeHtml(flight.fromTime)} ${escapeHtml(flight.fromTerminal)} 至 ${escapeHtml(flight.toTime)} ${escapeHtml(flight.toTerminal)}${arrivalDay}，${confirmed ? '已订' : '待订'}${hints.length ? '，' + hints.join('，') : ''}，查看详情">
-        <span class="flight-top"><span class="flight-label"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-plane"></use></svg><strong>${escapeHtml(flight.code)}</strong><span class="flight-airline">${escapeHtml(flight.airline)}</span></span><span class="flight-status ${confirmed ? 'confirmed' : ''}">${confirmed ? '已订' : '待订'}</span></span>
+        <span class="flight-top"><span class="flight-label"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#icon-plane"></use></svg><strong>${escapeHtml(flight.code)}</strong><span class="flight-airline">${escapeHtml(flight.airline)}</span>${aiBadge}</span><span class="flight-status ${confirmed ? 'confirmed' : ''}">${confirmed ? '已订' : '待订'}</span></span>
         <span class="flight-compact-route"><span><strong>${escapeHtml(flight.fromTime)}</strong> ${escapeHtml(flight.from || flight.fromName)} ${escapeHtml(flight.fromTerminal)}</span><span class="route-arrow" aria-hidden="true">→</span><span><strong>${escapeHtml(flight.toTime)}</strong> ${escapeHtml(flight.to || flight.toName)} ${escapeHtml(flight.toTerminal)}${arrivalDay}</span></span>
         ${hints.length ? `<span class="flight-boarding-hints">${hints.map(hint => `<span>${hint}</span>`).join('')}</span>` : ''}
       </button>`;
@@ -112,9 +113,11 @@
       if (id && !existing) throw new Error('该航班已变化，请关闭窗口后重试');
       const flight = window.JP_FLIGHT_DATA.create(values, trip, id || `flight-${crypto.randomUUID()}`);
       const previous = flightState;
-      flightState = existing ? flightState.map(item => item.id === id ? { ...item, ...flight } : item) : [...flightState, flight];
+      const merged = existing ? { ...existing, ...flight } : flight;
+      if (merged.source === 'ai') delete merged.source;
+      flightState = existing ? flightState.map(item => item.id === id ? merged : item) : [...flightState, merged];
       try { saveState(); } catch (error) { flightState = previous; throw error; }
-      return flight;
+      return merged;
     }
     document.getElementById('closeFlightBtn').addEventListener('click', () => document.getElementById('flightDialog').close());
     document.getElementById('addFlightBtn').addEventListener('click', () => openFlightEditor());
